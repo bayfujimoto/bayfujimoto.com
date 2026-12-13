@@ -129,28 +129,25 @@
   pointer-events: none;
   z-index: 100;
 }
-.home__chalk-line {
+.home__chalk { transition: opacity 0.18s var(--ease-base, ease); }
+.home__chalk--fading { opacity: 0; }
+/* Dense white chalk: the filter supplies the grain and the rough edge. */
+.home__chalk-line path {
   fill: none;
-  stroke: rgba(242, 237, 226, 0.92);
-  stroke-width: 3.4;
+  stroke: #fbf9f4;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  opacity: 0;
-  transition: opacity 0.2s var(--ease-base, ease);
 }
-.home__chalk-line--drawn {
-  stroke-dashoffset: 0;
-  opacity: 1;
-  /* Quick at first and slowing into the overlap, like a wrist finishing a loop. */
-  transition: stroke-dashoffset 0.6s cubic-bezier(0.3, 0.1, 0.3, 1), opacity 0.05s linear;
+.home__chalk-label {
+  fill: #fbf9f4;
+  font-family: "Caveat", "Homemade Apple", cursive;
+  font-weight: 600;
+  font-size: 34px;
 }
 .home__intro { transition: opacity 0.12s var(--ease-base, ease); }
 .home__intro--swapping { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
-  .home__chalk-line--drawn { transition: none; }
-  .home__intro { transition: none; }
+  .home__chalk, .home__intro { transition: none; }
 }
 
 /* The phone's caption: a line at the foot of the screen, shown after a first tap. */
@@ -171,3 +168,9 @@
   transition: opacity 0.12s var(--ease-base, ease);
 }
 .home__caption:empty { opacity: 0; }
+.home__intro-name {
+  display: block;
+  margin-top: 0.6em;
+  font-style: italic;
+  color: rgba(241, 231, 212, 0.62);
+}

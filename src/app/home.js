@@ -150,7 +150,9 @@ function build() {
     p.setAttribute("aria-live", "polite");
     p.textContent = archive.guide.intro;
     intro = p;
-    Object.assign(p.style, { left: `${L.intro.x}px`, top: `${L.intro.y}px`, width: `${L.intro.w}px`, fontSize: `${L.intro.size}px` });
+    // Bottom-aligned: the text grows upward from a line just above the wordmark.
+    const bottom = L.height - (L.wordmark.y - (L.intro.gap ?? 36));
+    Object.assign(p.style, { left: `${L.intro.x}px`, bottom: `${bottom}px`, width: `${L.intro.w}px`, fontSize: `${L.intro.size}px` });
     stage.appendChild(p);
   }
 
@@ -177,8 +179,11 @@ function hoverOn(btn) {
   if (root.dataset.focus) return;
   const cluster = btn.dataset.cluster;
   root.dataset.lift = cluster === "accumulation" ? "accumulation" : "";
-  drawChalk(cluster, [...stage.querySelectorAll(`.home__piece[data-cluster="${cluster}"]`)]);
-  showCaption(HOME.captions?.[btn.dataset.caption] || null);
+  drawChalk(cluster, [...stage.querySelectorAll(`.home__piece[data-cluster="${cluster}"]`)], archive.series[cluster]?.label || cluster);
+  const [series, sub] = btn.dataset.caption.split("/");
+  const text = HOME.captions?.[btn.dataset.caption];
+  const name = sub ? archive.series[series]?.subcollections?.[sub]?.label : archive.series[series]?.label;
+  showCaption(text ? { text, name: cap(name || sub || series) } : null);
 }
 
 // A short grace period, so moving across the gap between two documents of
@@ -199,12 +204,19 @@ function showCaption(text) {
   // The desktop puts it in the intro's place; the phone has no intro, so it
   // gets a line of its own at the foot of the screen.
   const el = intro || caption;
-  if (!el || shownCaption === text) return;
-  shownCaption = text;
+  const key = text ? text.text : null;
+  if (!el || shownCaption === key) return;
+  shownCaption = key;
   clearTimeout(swapTimer);
   el.classList.add("home__intro--swapping");
   swapTimer = setTimeout(() => {
-    el.textContent = text || (el === intro ? archive.guide.intro : "");
+    // The caption, with the subcollection's name on a line beneath it.
+    if (text) {
+      const n = document.createElement("span");
+      n.className = "home__intro-name";
+      n.textContent = text.name;
+      el.replaceChildren(document.createTextNode(text.text), n);
+    } else el.textContent = el === intro ? archive.guide.intro : "";
     el.classList.toggle("home__intro--caption", !!text);
     el.classList.remove("home__intro--swapping");
   }, 120);
