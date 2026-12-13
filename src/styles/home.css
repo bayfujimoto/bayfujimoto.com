@@ -65,7 +65,8 @@
   /* A sheet lifts off the table: it rises a few pixels (the separate translate
      property, so the piece's inline rotation is untouched) and its shadow
      lengthens and softens. */
-  .home__piece:hover {
+  .home__piece:not([data-cluster="accumulation"]):hover,
+  .home[data-lift="accumulation"] .home__piece[data-cluster="accumulation"] {
     translate: 0 -4px;
     filter: drop-shadow(0 9px 14px rgba(0, 0, 0, 0.55)) brightness(1.04);
   }
@@ -110,7 +111,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .home__piece { transition: none; }
-  .home__piece:hover { translate: none; }
+  .home__piece:hover,
+  .home[data-lift] .home__piece { translate: none; }
 }
 
 /* At the series level the series' title takes the bottom-right corner. */

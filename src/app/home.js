@@ -102,6 +102,11 @@ function build() {
     if (p.rot) btn.style.transform = `rotate(${p.rot}deg)`;
     btn.dataset.w = p.w; btn.dataset.h = h;
     btn.addEventListener("click", () => navigate(patch));
+    // The accumulation fan is one bundle: pointing at any sheet lifts all of them.
+    if (p.bundle === "accumulation") {
+      btn.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") root.dataset.lift = "accumulation"; });
+      btn.addEventListener("pointerleave", () => { delete root.dataset.lift; });
+    }
     byCluster.get(p.bundle)?.push(btn);
     jobs.push(paint(btn, spec, p));
   });
