@@ -1,5 +1,6 @@
 import { initRouter } from "./app/router.js";
 import { initPanels } from "./app/panels.js";
+import { initCursor } from "./app/cursor.js";
 import "./styles/main.css";
 
 // The homepage is a flat composition of the desk's documents (src/app/home.js,
@@ -8,3 +9,4 @@ import "./styles/main.css";
 // it replaced (2026-12) is kept on the `desk-3d` branch.
 initRouter();
 initPanels();
+initCursor();

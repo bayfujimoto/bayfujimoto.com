@@ -79,7 +79,7 @@ function onResize() {
 }
 
 // Lay out the current layout's pieces and paint them. Resolves once every
-// sheet is painted (or has failed), so the loading screen can lift.
+// sheet is painted (or has failed).
 function build() {
   const name = layoutName();
   const L = HOME[name];

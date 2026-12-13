@@ -41,64 +41,6 @@ body {
   pointer-events: none;
 }
 
-/* ── Loading screen ──────────────────────────────────────────────────────────
-   The dark threshold shown while the desk and its objects load. Dismissed by
-   scene.js once THREE.LoadingManager reports every model decoded, then fades
-   out to reveal the scene. See src/app/loading.js. The inline background on the
-   element itself paints instantly, before this stylesheet resolves. */
-.loading-screen {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  background: var(--color-shadow);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 1;
-  transition: opacity 0.8s var(--ease-out);
-}
-.loading-screen--out {
-  opacity: 0;
-  pointer-events: none;
-}
-.loading-screen__bloom {
-  position: absolute;
-  inset: 0;
-  /* A faint warm wash echoing the desk spotlight (0xffb347 in scene.js), so the
-     threshold and the scene it reveals share one light source. */
-  background: radial-gradient(ellipse 70% 55% at 50% 50%,
-              rgba(255, 179, 71, 0.07), rgba(255, 179, 71, 0) 62%);
-}
-.loading-screen__text {
-  position: relative;
-  text-align: center;
-  font-family: var(--font-serif);
-  animation: loading-rise 1.6s var(--ease-out) both;
-}
-.loading-screen__name {
-  display: block;
-  font-size: 2rem;
-  line-height: 1.2;
-  letter-spacing: 0.01em;
-  color: rgba(232, 224, 208, 0.8);
-}
-.loading-screen__tag {
-  display: block;
-  margin-top: 0.6rem;
-  font-size: var(--text-md);
-  letter-spacing: var(--tracking-base);
-  color: rgba(232, 224, 208, 0.46);
-}
-@keyframes loading-rise {
-  from { opacity: 0; transform: translateY(6px); }
-  to   { opacity: 1; transform: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .loading-screen { transition: opacity 0.2s linear; }
-  .loading-screen__text { animation: none; }
-  .loading-screen__bloom { display: none; }
-}
-
 /* ── Desk ────────────────────────────────────────────────────────────────────── */
 .desk {
   width: 100%;
@@ -2215,3 +2157,77 @@ body {
   .labor-item__panel--object { width: 280px; }
   .labor-item__panel--thesis { width: 180px; padding: 1rem; }
 }
+
+/* ── Custom cursor (carried over from the admin; src/app/cursor.js) ──
+   A square that stretches into a thin crosshair over anything clickable. It
+   has no colour of its own: it reads what is beneath it and shows one of two
+   cream shades, light on dark backdrops and dark on light ones. The shape is a clip-path on one
+   15 px box (a backdrop-filter can't be nested, so no ::before arm). Only on
+   fine pointers: the script adds .has-site-cursor, so touch screens keep
+   their normal behaviour. */
+:root {
+  /* Two shades only, picked by what's beneath: invert and drop colour, snap
+     to black or white at the midpoint (contrast), then map white to the
+     wordmark's cream (#f1e7d4) and black to a dark warm shade (#2a2620).
+     The switch sits near the luminance where both shades contrast equally,
+     so the cursor stays at about 4.4:1 or better on any backdrop: cream on
+     the dark ground, dark on paper. */
+  --site-cursor-filter: invert(1) grayscale(1) brightness(0.943) contrast(1000) invert(0.0974) sepia(0.35) brightness(0.932);
+  --site-cursor-square: polygon(4px 4px, 11px 4px, 11px 4px, 11px 4px, 11px 11px, 11px 11px,
+                                11px 11px, 4px 11px, 4px 11px, 4px 11px, 4px 4px, 4px 4px);
+  --site-cursor-cross:  polygon(6.5px 0, 8.5px 0, 8.5px 6.5px, 15px 6.5px, 15px 8.5px, 8.5px 8.5px,
+                                8.5px 15px, 6.5px 15px, 6.5px 8.5px, 0 8.5px, 0 6.5px, 6.5px 6.5px);
+}
+
+.has-site-cursor,
+.has-site-cursor * {
+  cursor: none !important;
+}
+
+.site-cursor,
+.site-cursor-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  -webkit-backdrop-filter: var(--site-cursor-filter);
+  backdrop-filter: var(--site-cursor-filter);
+}
+
+.site-cursor {
+  width: 15px;
+  height: 15px;
+  z-index: 99999;
+  clip-path: var(--site-cursor-square);
+  transition:
+    clip-path 0.08s steps(2, end),
+    opacity 0.15s;
+}
+.site-cursor.visible { opacity: 1; }
+.site-cursor.is-interactive { clip-path: var(--site-cursor-cross); }
+.site-cursor.clicking { opacity: 0.35; }
+
+@keyframes site-cursor-enter {
+  0%   { transform: translate(-50%, -50%) scaleY(0); opacity: 0; }
+  50%  { opacity: 1; }
+  100% { transform: translate(-50%, -50%) scaleY(1); opacity: 1; }
+}
+.site-cursor.entering { animation: site-cursor-enter 0.2s steps(4, end) forwards; }
+
+@keyframes site-cursor-idle-pulse {
+  0%, 72% { opacity: 1; }
+  84%     { opacity: 0.35; }
+  96%     { opacity: 1; }
+  100%    { opacity: 1; }
+}
+.site-cursor.idle-pulse { animation: site-cursor-idle-pulse 2.5s linear infinite; }
+
+/* Phosphor decay trail (ghosts share the filter above) */
+.site-cursor-ghost { z-index: 99998; }
+@keyframes site-cursor-decay {
+  0%   { opacity: 0.14; }
+  100% { opacity: 0; }
+}
+.site-cursor-ghost.decaying { animation: site-cursor-decay 0.22s linear forwards; }
