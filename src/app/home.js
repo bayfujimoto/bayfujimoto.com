@@ -60,7 +60,7 @@ export async function mountHome(arc, mountEl) {
   root.appendChild(sizer);
   mountEl.appendChild(root);
   // A tap on the table itself, away from any document, puts the oval away.
-  root.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse" && !e.target.closest(".home__piece")) hoverOff(); });
+  root.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse" && !e.target.closest(".home__piece")) hoverClear(); });
 
   await ensureFonts();
   const painted = build();
@@ -179,23 +179,33 @@ function hoverOn(btn) {
   if (root.dataset.focus) return;
   const cluster = btn.dataset.cluster;
   root.dataset.lift = cluster === "accumulation" ? "accumulation" : "";
-  drawChalk(cluster, [...stage.querySelectorAll(`.home__piece[data-cluster="${cluster}"]`)], archive.series[cluster]?.label || cluster);
+  // The chalk label reads "Series, Subcollection" (just the series where
+  // there are no subcollections) and changes from document to document; the
+  // oval is only redrawn for a different series.
   const [series, sub] = btn.dataset.caption.split("/");
-  const text = HOME.captions?.[btn.dataset.caption];
-  const name = sub ? archive.series[series]?.subcollections?.[sub]?.label : archive.series[series]?.label;
-  showCaption(text ? { text, name: cap(name || sub || series) } : null);
+  const sLabel = archive.series[series]?.label || series;
+  const subLabel = sub ? (archive.series[series]?.subcollections?.[sub]?.label || sub).toLowerCase() : null;
+  drawChalk(cluster, [...stage.querySelectorAll(`.home__piece[data-cluster="${cluster}"]`)], subLabel ? `${sLabel}, ${subLabel}` : sLabel);
+  showCaption(HOME.captions?.[btn.dataset.caption] || null);
 }
 
-// A short grace period, so moving across the gap between two documents of
-// one series does not wipe and redraw the oval.
+// Leaving a document puts the guide text back, but the oval and its label
+// stay until another series is pointed at (or the page moves on). A short
+// grace period keeps the caption steady across the gap between two documents.
 function hoverOff() {
   clearTimeout(leaveTimer);
-  leaveTimer = setTimeout(() => {
-    armed = null;
-    delete root.dataset.lift;
-    clearChalk();
-    showCaption(null);
-  }, 140);
+  leaveTimer = setTimeout(hoverClear, 140);
+}
+
+// Clear everything, the oval and its label included: the pointer leaving the
+// documents (after a short grace, so moving between pieces of one series
+// keeps the oval), a tap on the bare table, or leaving the homepage.
+function hoverClear() {
+  clearTimeout(leaveTimer);
+  armed = null;
+  delete root.dataset.lift;
+  clearChalk();
+  showCaption(null);
 }
 
 // Swap the intro's words for a caption (null puts the intro back), with a
@@ -204,19 +214,12 @@ function showCaption(text) {
   // The desktop puts it in the intro's place; the phone has no intro, so it
   // gets a line of its own at the foot of the screen.
   const el = intro || caption;
-  const key = text ? text.text : null;
-  if (!el || shownCaption === key) return;
-  shownCaption = key;
+  if (!el || shownCaption === text) return;
+  shownCaption = text;
   clearTimeout(swapTimer);
   el.classList.add("home__intro--swapping");
   swapTimer = setTimeout(() => {
-    // The caption, with the subcollection's name on a line beneath it.
-    if (text) {
-      const n = document.createElement("span");
-      n.className = "home__intro-name";
-      n.textContent = text.name;
-      el.replaceChildren(document.createTextNode(text.text), n);
-    } else el.textContent = el === intro ? archive.guide.intro : "";
+    el.textContent = text || (el === intro ? archive.guide.intro : "");
     el.classList.toggle("home__intro--caption", !!text);
     el.classList.remove("home__intro--swapping");
   }, 120);
@@ -285,7 +288,7 @@ function repaintIfBlurry() {
 function onState(state) {
   if (!root) return;
   // Leaving the homepage (opening a grid, a record, a series) drops the hover.
-  if (state.layer !== "desk") { clearTimeout(leaveTimer); delete root.dataset.lift; clearChalk(); showCaption(null); }
+  if (state.layer !== "desk") hoverClear();
   // Only the series level itself (its URL, or its breadcrumb) focuses a cluster;
   // a grid or record opened from the homepage leaves the composition whole.
   const focus = state.layer === "series" && HOME.clusters.includes(state.series) ? state.series : null;

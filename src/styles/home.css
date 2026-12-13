@@ -168,9 +168,3 @@
   transition: opacity 0.12s var(--ease-base, ease);
 }
 .home__caption:empty { opacity: 0; }
-.home__intro-name {
-  display: block;
-  margin-top: 0.6em;
-  font-style: italic;
-  color: rgba(241, 231, 212, 0.62);
-}
