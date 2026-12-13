@@ -149,7 +149,8 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 // tightening where the wrist turns. And the loop does not close: the hand
 // moves while it draws, so the centre and the size drift over the stroke and
 // the end comes back past the start on a different track, crossing it at an
-// angle (inside or outside), before carrying on and lifting off.
+// angle (inside or outside) and carries on along the same curve as it lifts
+// off, with no change of direction at the end.
 function ovalPoints({ x0, y0, x1, y1 }) {
   const w = x1 - x0, h = y1 - y0;
   const cx = x0 + w / 2 + rnd(-0.06, 0.06) * w;
@@ -182,16 +183,9 @@ function ovalPoints({ x0, y0, x1, y1 }) {
     const k = 1 - grow / 2 + grow * t + amp * Math.sin(2 * a + ph);
     pts.push([bx * k + wander[0] * t, by * k + wander[1] * t]);
   }
-  // Lift-off: over the last few percent the line straightens along its tangent.
-  const n = pts.length, from = Math.floor(n * 0.9);
-  const [fx, fy] = pts[from], [gx, gy] = pts[from - 1];
-  for (let i = from + 1; i < n; i++) {
-    const u = (i - from) / (n - from);
-    const sx = fx + (fx - gx) * (i - from) * 1.15, sy = fy + (fy - gy) * (i - from) * 1.15;
-    pts[i] = [pts[i][0] + (sx - pts[i][0]) * Math.min(1, u * 1.4), pts[i][1] + (sy - pts[i][1]) * Math.min(1, u * 1.4)];
-  }
   // The set-down: the first few percent come in a little straighter too, so
   // the start reads as a mark that began outside the curve.
+  const n = pts.length;
   const lead = Math.floor(n * 0.04), [hx, hy] = pts[lead], [ix, iy] = pts[lead + 1];
   for (let i = 0; i < lead; i++) {
     const u = (lead - i) / lead;
