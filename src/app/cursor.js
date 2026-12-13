@@ -68,7 +68,7 @@ export function initCursor() {
       const cross = el.classList.contains("is-interactive");
       g.style.left = lastGX + "px";
       g.style.top = lastGY + "px";
-      g.style.width = cross ? "1px" : "7px";
+      g.style.width = cross ? "2px" : "7px";
       g.style.height = cross ? "14px" : "7px";
       g.classList.remove("decaying");
       void g.offsetHeight;

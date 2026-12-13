@@ -2229,8 +2229,8 @@ body {
   --site-cursor-filter: invert(1) grayscale(1) sepia(0.35) brightness(0.9);
   --site-cursor-square: polygon(4px 4px, 11px 4px, 11px 4px, 11px 4px, 11px 11px, 11px 11px,
                                 11px 11px, 4px 11px, 4px 11px, 4px 11px, 4px 4px, 4px 4px);
-  --site-cursor-cross:  polygon(7px 0, 8px 0, 8px 7px, 15px 7px, 15px 8px, 8px 8px,
-                                8px 15px, 7px 15px, 7px 8px, 0 8px, 0 7px, 7px 7px);
+  --site-cursor-cross:  polygon(6.5px 0, 8.5px 0, 8.5px 6.5px, 15px 6.5px, 15px 8.5px, 8.5px 8.5px,
+                                8.5px 15px, 6.5px 15px, 6.5px 8.5px, 0 8.5px, 0 6.5px, 6.5px 6.5px);
 }
 
 .has-site-cursor,
