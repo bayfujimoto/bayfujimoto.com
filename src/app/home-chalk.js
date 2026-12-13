@@ -15,8 +15,8 @@
 const NS = "http://www.w3.org/2000/svg";
 const WIDTH = 5;          // reference px: the chalk line at full pressure
 const DURATION = 620;     // ms for the whole loop
-const SEGMENTS = 90;
-const TAIL = 0.2;         // the last fifth of the loop trails off
+const SEGMENTS = 120;
+const TAIL = 0.25;        // the last quarter of the stroke trails off
 
 let svg = null, group = null, label = null, current = null, raf = 0;
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -58,6 +58,7 @@ export function drawChalk(cluster, pieces, name) {
 
   group.replaceChildren();
   const segs = [];
+  const pw = [rnd(1.5, 3.5), rnd(0, 6), rnd(1, 3), rnd(0, 6)];
   for (let i = 0; i < SEGMENTS; i++) {
     const t0 = i / SEGMENTS, t1 = (i + 1) / SEGMENTS;
     const seg = document.createElementNS(NS, "path");
@@ -68,8 +69,10 @@ export function drawChalk(cluster, pieces, name) {
     // lift over the tail that thins the line and lets it go faint.
     const lift = mid > 1 - TAIL ? (1 - mid) / TAIL : 1;
     const press = Math.min(1, mid / 0.03);
-    seg.style.strokeWidth = (WIDTH * (0.35 + 0.65 * Math.min(press, lift ** 0.8))).toFixed(2);
-    seg.style.opacity = (0.15 + 0.85 * lift ** 0.6).toFixed(2);
+    // Pressure drifts as the hand goes round: heavier in places, lighter in others.
+    const drift = 0.78 + 0.22 * Math.sin(mid * Math.PI * 2 * pw[0] + pw[1]) * Math.sin(mid * Math.PI * pw[2] + pw[3]);
+    seg.style.strokeWidth = (WIDTH * drift * (0.3 + 0.7 * Math.min(press, lift ** 0.9))).toFixed(2);
+    seg.style.opacity = ((0.1 + 0.9 * lift ** 0.7) * (0.85 + 0.15 * drift)).toFixed(2);
     seg.style.strokeDasharray = "1";
     seg.style.strokeDashoffset = "1";
     group.appendChild(seg);
@@ -123,68 +126,47 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 
 // One hand-drawn loop around the box, as points from start to finish.
 //
-// A drawn oval is not an ellipse. The hand sets down a handful of anchor
-// points at uneven angles and distances, and the line bends between them:
-// one end comes out fuller than the other (an egg), a side runs flat, the
-// curve tightens where the wrist turns. So the loop here is built from seven
-// or eight jittered anchors per turn around a lopsided base, smoothed through
-// with Catmull-Rom; it spirals (the second pass sits off the first), and at
-// the end the hand flicks off along its own tangent instead of following
-// the curve.
+// The shape is a clean ellipse: a practised hand draws a smooth oval. What
+// makes it look drawn is the stroke. It goes once round, then keeps going for
+// a partial second pass that drifts outward off the first line (sometimes a
+// short overlap, sometimes most of another lap), and leaves along its tangent.
+// Proportions and lean vary a little each time. Pressure is set per segment
+// in drawChalk.
 function ovalPoints({ x0, y0, x1, y1 }) {
   const w = x1 - x0, h = y1 - y0;
-  const cx = x0 + w / 2 + rnd(-0.1, 0.1) * w;
-  const cy = y0 + h / 2 + rnd(-0.1, 0.1) * h;
-  const size = rnd(0.95, 1.18);
-  // Four half-axes, not two: left and right, top and bottom differ.
-  const rxL = (w / 2) * size * rnd(0.88, 1.12) + 10, rxR = (w / 2) * size * rnd(0.88, 1.12) + 10;
-  const ryT = (h / 2) * size * rnd(0.88, 1.12) + 10, ryB = (h / 2) * size * rnd(0.88, 1.12) + 10;
-  const tilt = rnd(-0.16, 0.16);
-  // Squarer or rounder: an exponent under 2 pinches, over 2 boxes the oval out.
-  const shapeP = rnd(1.8, 2.6);
-  const base = (a) => {
-    const c = Math.cos(a), s = Math.sin(a);
-    const rx = c >= 0 ? rxR : rxL, ry = s >= 0 ? ryB : ryT;
-    // Superellipse radius in direction a.
-    const r = 1 / Math.pow(Math.pow(Math.abs(c) / rx, shapeP) + Math.pow(Math.abs(s) / ry, shapeP), 1 / shapeP);
-    return [c * r, s * r];
-  };
+  const cx = x0 + w / 2 + rnd(-0.05, 0.05) * w;
+  const cy = y0 + h / 2 + rnd(-0.05, 0.05) * h;
+  const size = rnd(1.02, 1.16);
+  const rx = (w / 2) * size * rnd(0.95, 1.06) + 12;
+  const ry = (h / 2) * size * rnd(0.95, 1.06) + 12;
+  const tilt = rnd(-0.07, 0.07);
+  const egg = rnd(-0.025, 0.025);                    // the faintest difference between ends
   // Counter-clockwise on screen (angle decreasing, y down), starting near the top.
-  const start = -Math.PI / 2 + rnd(-0.6, 0.8);
-  const sweep = Math.PI * 2 + rnd(0.25, 0.9);
-  const drift = rnd(-0.07, 0.11);                   // the second pass runs wider (or tighter)
-  const perTurn = Math.round(rnd(6, 8));
-  const count = Math.ceil((sweep / (Math.PI * 2)) * perTurn) + 1;
-  const anchors = [];
-  for (let i = 0; i <= count; i++) {
-    const t = i / count;
-    const a = start - sweep * t + (i && i < count ? rnd(-0.12, 0.12) : 0);
-    const [bx, by] = base(a);
-    const k = 1 + drift * t + rnd(-0.035, 0.035);
-    anchors.push([bx * k, by * k]);
+  const start = -Math.PI / 2 + rnd(-0.7, 0.9);
+  // About half the time a short overlap, otherwise a longer second pass.
+  const extra = Math.random() < 0.5 ? rnd(0.2, 0.6) : rnd(0.9, 2.2);
+  const sweep = Math.PI * 2 + extra;
+  const spread = rnd(0.035, 0.08);                   // how far the second pass drifts out
+  const ph = rnd(0, 6);
+  const N = 220, pts = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    const a = start - sweep * t;
+    const past = Math.max(0, (sweep * t - Math.PI * 2 + 0.35) / (extra + 0.35)); // 0 until the lap closes
+    const k = 1 + spread * past ** 1.3 + 0.006 * Math.sin(2 * a + ph);
+    const ex = Math.cos(a) * rx * k * (1 + egg * Math.sin(a));
+    const ey = Math.sin(a) * ry * k;
+    pts.push([ex, ey]);
   }
-  // Smooth through the anchors.
-  const dense = [];
-  const STEPS = 24;
-  for (let i = 0; i < anchors.length - 1; i++) {
-    const p0 = anchors[i - 1] || anchors[i], p1 = anchors[i], p2 = anchors[i + 1], p3 = anchors[i + 2] || p2;
-    for (let j = 0; j < STEPS; j++) {
-      const u = j / STEPS, u2 = u * u, u3 = u2 * u;
-      dense.push([0, 1].map((d) => 0.5 * ((2 * p1[d]) + (-p0[d] + p2[d]) * u + (2 * p0[d] - 5 * p1[d] + 4 * p2[d] - p3[d]) * u2 + (-p0[d] + 3 * p1[d] - 3 * p2[d] + p3[d]) * u3)));
-    }
-  }
-  dense.push(anchors[anchors.length - 1]);
-  // The flick: over the last stretch the line straightens out along the
-  // tangent it had, and drifts a little off the curve.
-  const n = dense.length, from = Math.floor(n * rnd(0.88, 0.93));
-  const [fx, fy] = dense[from], [gx, gy] = dense[from - 1];
-  const tx = fx - gx, ty = fy - gy;
+  // Lift-off: over the last few percent the line straightens along its tangent.
+  const n = pts.length, from = Math.floor(n * 0.95);
+  const [fx, fy] = pts[from], [gx, gy] = pts[from - 1];
   for (let i = from + 1; i < n; i++) {
     const u = (i - from) / (n - from);
-    const sx = fx + tx * (i - from) * 1.05, sy = fy + ty * (i - from) * 1.05;
-    dense[i] = [dense[i][0] + (sx - dense[i][0]) * u * 0.8, dense[i][1] + (sy - dense[i][1]) * u * 0.8];
+    const sx = fx + (fx - gx) * (i - from), sy = fy + (fy - gy) * (i - from);
+    pts[i] = [pts[i][0] + (sx - pts[i][0]) * u, pts[i][1] + (sy - pts[i][1]) * u];
   }
-  return dense.map(([x, y]) => [cx + x * Math.cos(tilt) - y * Math.sin(tilt), cy + x * Math.sin(tilt) + y * Math.cos(tilt)]);
+  return pts.map(([x, y]) => [cx + x * Math.cos(tilt) - y * Math.sin(tilt), cy + x * Math.sin(tilt) + y * Math.cos(tilt)]);
 }
 
 // The points between fractions t0 and t1 of the loop.
