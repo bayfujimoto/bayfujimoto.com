@@ -1,8 +1,8 @@
 // The admin's custom cursor, carried over to the public site: a small square
 // that stretches into a thin crosshair over anything clickable, dims on click,
-// pulses when the pointer rests, and leaves a short phosphor trail. Drawn in
-// the wordmark's colour with a dark hairline edge (--site-cursor and
-// --site-cursor-edge in main.css), so it reads on light paper and dark ground.
+// pulses when the pointer rests, and leaves a short phosphor trail. It shows
+// the inverse of what's beneath it, tinted to a shade of the wordmark's cream
+// (a backdrop-filter; see main.css), so it reads on paper and dark ground.
 //
 // Mouse and trackpad only: on touch screens (no fine pointer) nothing is added
 // and the system cursor is left alone. Reduced motion keeps the cursor but

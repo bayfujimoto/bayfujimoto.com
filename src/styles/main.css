@@ -2217,13 +2217,20 @@ body {
 }
 
 /* ── Custom cursor (carried over from the admin; src/app/cursor.js) ──
-   A square that stretches into a thin crosshair over anything clickable, in
-   the wordmark's colour, with a dark hairline edge so it stays visible over
-   the light documents as well as the dark ground. Only on fine pointers: the script adds
-   .has-site-cursor, so touch screens keep their normal behaviour. */
+   A square that stretches into a thin crosshair over anything clickable. It
+   has no colour of its own: it shows the inverse of whatever is beneath it,
+   pulled to a shade of the wordmark's cream (#f1e7d4), so it reads light on
+   the dark ground and dark on the paper. The shape is a clip-path on one
+   15 px box (a backdrop-filter can't be nested, so no ::before arm). Only on
+   fine pointers: the script adds .has-site-cursor, so touch screens keep
+   their normal behaviour. */
 :root {
-  --site-cursor: #f1e7d4;                      /* the wordmark's colour */
-  --site-cursor-edge: rgba(20, 19, 19, 0.85);  /* the homepage ground, as a hairline */
+  /* invert what's beneath, drop its colour, then tint it toward the cream */
+  --site-cursor-filter: invert(1) grayscale(1) sepia(0.35) brightness(0.9);
+  --site-cursor-square: polygon(4px 4px, 11px 4px, 11px 4px, 11px 4px, 11px 11px, 11px 11px,
+                                11px 11px, 4px 11px, 4px 11px, 4px 11px, 4px 4px, 4px 4px);
+  --site-cursor-cross:  polygon(7px 0, 8px 0, 8px 7px, 15px 7px, 15px 8px, 8px 8px,
+                                8px 15px, 7px 15px, 7px 8px, 0 8px, 0 7px, 7px 7px);
 }
 
 .has-site-cursor,
@@ -2231,40 +2238,29 @@ body {
   cursor: none !important;
 }
 
-.site-cursor {
+.site-cursor,
+.site-cursor-ghost {
   position: fixed;
   top: 0;
   left: 0;
-  width: 7px;
-  height: 7px;
-  background: var(--site-cursor);
-  box-shadow: 0 0 0 1px var(--site-cursor-edge);
   pointer-events: none;
-  z-index: 99999;
   transform: translate(-50%, -50%);
   opacity: 0;
+  -webkit-backdrop-filter: var(--site-cursor-filter);
+  backdrop-filter: var(--site-cursor-filter);
+}
+
+.site-cursor {
+  width: 15px;
+  height: 15px;
+  z-index: 99999;
+  clip-path: var(--site-cursor-square);
   transition:
-    width  0.08s steps(2, end),
-    height 0.08s steps(2, end),
+    clip-path 0.08s steps(2, end),
     opacity 0.15s;
 }
 .site-cursor.visible { opacity: 1; }
-
-/* Horizontal arm of the crosshair */
-.site-cursor::before {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 0;
-  height: 1px;
-  background: var(--site-cursor);
-  box-shadow: 0 0 0 1px var(--site-cursor-edge);
-  transition: width 0.08s steps(2, end);
-}
-.site-cursor.is-interactive { width: 1px; height: 14px; }
-.site-cursor.is-interactive::before { width: 14px; }
+.site-cursor.is-interactive { clip-path: var(--site-cursor-cross); }
 .site-cursor.clicking { opacity: 0.35; }
 
 @keyframes site-cursor-enter {
@@ -2282,17 +2278,8 @@ body {
 }
 .site-cursor.idle-pulse { animation: site-cursor-idle-pulse 2.5s linear infinite; }
 
-/* Phosphor decay trail */
-.site-cursor-ghost {
-  position: fixed;
-  top: 0;
-  left: 0;
-  pointer-events: none;
-  z-index: 99998;
-  background: var(--site-cursor);
-  transform: translate(-50%, -50%);
-  opacity: 0;
-}
+/* Phosphor decay trail (ghosts share the filter above) */
+.site-cursor-ghost { z-index: 99998; }
 @keyframes site-cursor-decay {
   0%   { opacity: 0.14; }
   100% { opacity: 0; }
