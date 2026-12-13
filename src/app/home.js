@@ -184,7 +184,7 @@ function hoverOn(btn) {
   // oval is only redrawn for a different series.
   const [series, sub] = btn.dataset.caption.split("/");
   const sLabel = archive.series[series]?.label || series;
-  const subLabel = sub ? cap(archive.series[series]?.subcollections?.[sub]?.label || sub) : null;
+  const subLabel = sub ? (archive.series[series]?.subcollections?.[sub]?.label || sub).toLowerCase() : null;
   drawChalk(cluster, [...stage.querySelectorAll(`.home__piece[data-cluster="${cluster}"]`)], subLabel ? `${sLabel}, ${subLabel}` : sLabel);
   showCaption(HOME.captions?.[btn.dataset.caption] || null);
 }
