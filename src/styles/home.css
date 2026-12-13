@@ -34,7 +34,9 @@
   cursor: pointer;
   overflow: hidden;
   opacity: 0;
-  transition: opacity 0.5s var(--ease-base, ease), filter 0.3s var(--ease-base, ease);
+  transition: opacity 0.5s var(--ease-base, ease), filter 0.3s var(--ease-base, ease),
+    translate 0.3s var(--ease-base, ease);
+  translate: 0 0;
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
 }
 .home__piece--painted { opacity: 1; }
@@ -60,7 +62,13 @@
   outline-offset: 4px;
 }
 @media (hover: hover) {
-  .home__piece:hover { filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.6)) brightness(1.06); }
+  /* A sheet lifts off the table: it rises a few pixels (the separate translate
+     property, so the piece's inline rotation is untouched) and its shadow
+     lengthens and softens. */
+  .home__piece:hover {
+    translate: 0 -4px;
+    filter: drop-shadow(0 9px 14px rgba(0, 0, 0, 0.55)) brightness(1.04);
+  }
 }
 
 .home__wordmark,
@@ -102,6 +110,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .home__piece { transition: none; }
+  .home__piece:hover { translate: none; }
 }
 
 /* At the series level the series' title takes the bottom-right corner. */
