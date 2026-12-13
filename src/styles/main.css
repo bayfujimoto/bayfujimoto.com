@@ -2215,3 +2215,80 @@ body {
   .labor-item__panel--object { width: 280px; }
   .labor-item__panel--thesis { width: 180px; padding: 1rem; }
 }
+
+/* ── Custom cursor (carried over from the admin; src/app/cursor.js) ──
+   A square that stretches into a thin crosshair over anything clickable, in
+   the site's lightest colour. Only on fine pointers: the script adds
+   .has-site-cursor, so touch screens keep their normal behaviour. */
+:root { --site-cursor: #fbf9f4; }
+
+.has-site-cursor,
+.has-site-cursor * {
+  cursor: none !important;
+}
+
+.site-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  background: var(--site-cursor);
+  pointer-events: none;
+  z-index: 99999;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  transition:
+    width  0.08s steps(2, end),
+    height 0.08s steps(2, end),
+    opacity 0.15s;
+}
+.site-cursor.visible { opacity: 1; }
+
+/* Horizontal arm of the crosshair */
+.site-cursor::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 0;
+  height: 1px;
+  background: var(--site-cursor);
+  transition: width 0.08s steps(2, end);
+}
+.site-cursor.is-interactive { width: 1px; height: 14px; }
+.site-cursor.is-interactive::before { width: 14px; }
+.site-cursor.clicking { opacity: 0.35; }
+
+@keyframes site-cursor-enter {
+  0%   { transform: translate(-50%, -50%) scaleY(0); opacity: 0; }
+  50%  { opacity: 1; }
+  100% { transform: translate(-50%, -50%) scaleY(1); opacity: 1; }
+}
+.site-cursor.entering { animation: site-cursor-enter 0.2s steps(4, end) forwards; }
+
+@keyframes site-cursor-idle-pulse {
+  0%, 72% { opacity: 1; }
+  84%     { opacity: 0.35; }
+  96%     { opacity: 1; }
+  100%    { opacity: 1; }
+}
+.site-cursor.idle-pulse { animation: site-cursor-idle-pulse 2.5s linear infinite; }
+
+/* Phosphor decay trail */
+.site-cursor-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 99998;
+  background: var(--site-cursor);
+  transform: translate(-50%, -50%);
+  opacity: 0;
+}
+@keyframes site-cursor-decay {
+  0%   { opacity: 0.14; }
+  100% { opacity: 0; }
+}
+.site-cursor-ghost.decaying { animation: site-cursor-decay 0.22s linear forwards; }
