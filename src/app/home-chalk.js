@@ -4,14 +4,14 @@
 //
 // No two ovals match: each one starts somewhere near the top, runs counter-
 // clockwise, leans, sits a little off-centre, is a little too small or too
-// big, wobbles, and overshoots its own start. The hand speeds up as it goes
-// round and lifts off at the end, so the last stretch thins and fades. The
-// grain is an SVG filter (noise that roughens the edge and knocks small holes
-// in the stroke).
+// big, and overshoots its own start. The hand goes round at an even pace
+// and lifts off at the end, so the last stretch thins and fades. The grain
+// is an SVG filter (noise that roughens the edge and knocks small holes in
+// the stroke).
 //
 // The line is a run of short segments rather than one path, so each can carry
 // its own width and opacity (the trailing tail); drawing it is a JS animation
-// that reveals them in order on an accelerating clock.
+// that reveals them in order at a constant speed.
 
 const NS = "http://www.w3.org/2000/svg";
 const WIDTH = 5;          // reference px: the chalk line at full pressure
@@ -88,8 +88,8 @@ export function drawChalk(cluster, pieces, name) {
   const startAt = performance.now();
   const tick = (now) => {
     const t = Math.min(1, (now - startAt) / DURATION);
-    // An accelerating hand: slow off the mark, fastest at the end.
-    const p = t ** 1.7;
+    // An even hand: full speed from the first moment, no ramp up or down.
+    const p = t;
     const done = p * SEGMENTS;
     segs.forEach((s, i) => { s.style.strokeDashoffset = String(Math.max(0, Math.min(1, 1 - (done - i)))); });
     if (t < 1) raf = requestAnimationFrame(tick);
