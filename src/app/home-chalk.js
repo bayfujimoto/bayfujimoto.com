@@ -100,15 +100,25 @@ export function drawChalk(cluster, pieces, name) {
 // Write the label on, left to right, starting at once.
 function writeLabel(name) {
   if (!name || name === labelText) return;
+  // Within one series only the subcollection is written again: the series
+  // word and its comma stay as they are and the new name is chalked after it.
+  const prev = labelText;
+  const comma = name.indexOf(", ");
+  const head = comma >= 0 ? name.slice(0, comma + 2) : "";
+  const keep = head && prev.startsWith(head) ? head.length : 0;
   labelText = name;
   cancelAnimationFrame(labelRaf);
   label.textContent = name;
   label.style.opacity = "1";
   if (reduced()) { label.style.clipPath = "none"; return; }
-  label.style.clipPath = "inset(-30% 100% -30% -10%)";
-  const startAt = performance.now(), dur = Math.max(160, name.length * PER_CHAR);
+  let from = 0;
+  if (keep) {
+    try { from = label.getSubStringLength(0, keep) / label.getComputedTextLength(); } catch { from = 0; }
+  }
+  label.style.clipPath = `inset(-30% ${((1 - from) * 100).toFixed(1)}% -30% -10%)`;
+  const startAt = performance.now(), dur = Math.max(160, (name.length - keep) * PER_CHAR);
   const tick = (now) => {
-    const w = Math.min(1, (now - startAt) / dur);
+    const w = from + (1 - from) * Math.min(1, Math.max(0, (now - startAt) / dur));
     label.style.clipPath = `inset(-30% ${((1 - w) * 100).toFixed(1)}% -30% -10%)`;
     if (w < 1) labelRaf = requestAnimationFrame(tick);
   };
