@@ -19,5 +19,5 @@ isbn: "1937512819"
 dimensions: 139 x 190
 dimensions_source: google
 assets:
-  cover: "https://books.google.com/books/content?id=4EWcEQAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  cover: "https://books.google.com/books/content?id=4EWcEQAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800"
 ---

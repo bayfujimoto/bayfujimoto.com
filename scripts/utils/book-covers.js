@@ -188,13 +188,24 @@ async function tryOpenLibrarySearch(title, author, throttleMs) {
 }
 
 // Pick the largest imageLinks variant present and force https (drop page-curl).
+// Search results usually carry only `thumbnail` (zoom=1), which Google serves at
+// 128 px wide: visibly blurry in the grid and the detail view. `fife=w800` asks
+// for up to 800 px wide; it stops at the largest scan Google holds and never
+// upscales (checked 2026-12: 300–800 px back, where `fife=h1200` and `zoom=0`
+// upscaled or returned a "no image" strip). The aspect ratio is unchanged, so
+// dimensions measured from either size agree.
+export function sharpenGoogleCover(url) {
+  if (!url || !/books\.google\.com\/books\/(publisher\/)?content/.test(url)) return url;
+  return /[?&]fife=/.test(url) ? url : `${url}&fife=w800`;
+}
+
 function bestGoogleImage(imageLinks) {
   if (!imageLinks) return null;
   const link =
     imageLinks.extraLarge || imageLinks.large || imageLinks.medium ||
     imageLinks.small || imageLinks.thumbnail || imageLinks.smallThumbnail;
   if (!link) return null;
-  return link.replace(/^http:/, "https:").replace(/&edge=curl/, "");
+  return sharpenGoogleCover(link.replace(/^http:/, "https:").replace(/&edge=curl/, ""));
 }
 
 function tokens(s) {
