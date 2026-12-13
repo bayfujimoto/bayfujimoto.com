@@ -14,7 +14,7 @@
 
 const NS = "http://www.w3.org/2000/svg";
 const WIDTH = 5;          // reference px: the chalk line at full pressure
-const DURATION = 310;     // ms for the whole loop
+const DURATION = 155;     // ms for the whole loop
 const PER_CHAR = 16;      // ms to write each letter of the label
 const SEGMENTS = 120;
 const TAIL = 0.25;        // the last quarter of the stroke trails off
