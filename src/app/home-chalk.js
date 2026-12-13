@@ -126,45 +126,59 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 
 // One hand-drawn loop around the box, as points from start to finish.
 //
-// The shape is a clean ellipse: a practised hand draws a smooth oval. What
-// makes it look drawn is the stroke. It goes once round, then keeps going for
-// a partial second pass that drifts outward off the first line (sometimes a
-// short overlap, sometimes most of another lap), and leaves along its tangent.
-// Proportions and lean vary a little each time. Pressure is set per segment
-// in drawChalk.
+// Two things make a drawn oval read as drawn. The shape is uneven but not
+// lumpy: one end a little fuller, one side a little flatter, the curve
+// tightening where the wrist turns. And the loop does not close: the hand
+// moves while it draws, so the centre and the size drift over the stroke and
+// the end comes back past the start on a different track, crossing it at an
+// angle (inside or outside), before carrying on and lifting off.
 function ovalPoints({ x0, y0, x1, y1 }) {
   const w = x1 - x0, h = y1 - y0;
-  const cx = x0 + w / 2 + rnd(-0.05, 0.05) * w;
-  const cy = y0 + h / 2 + rnd(-0.05, 0.05) * h;
-  const size = rnd(1.02, 1.16);
-  const rx = (w / 2) * size * rnd(0.95, 1.06) + 12;
-  const ry = (h / 2) * size * rnd(0.95, 1.06) + 12;
-  const tilt = rnd(-0.07, 0.07);
-  const egg = rnd(-0.025, 0.025);                    // the faintest difference between ends
+  const cx = x0 + w / 2 + rnd(-0.06, 0.06) * w;
+  const cy = y0 + h / 2 + rnd(-0.06, 0.06) * h;
+  const size = rnd(1.0, 1.14);
+  // Four half-axes: left and right, top and bottom differ a little.
+  const rxL = (w / 2) * size * rnd(0.93, 1.07) + 12, rxR = (w / 2) * size * rnd(0.93, 1.07) + 12;
+  const ryT = (h / 2) * size * rnd(0.93, 1.07) + 12, ryB = (h / 2) * size * rnd(0.93, 1.07) + 12;
+  const shapeP = rnd(1.9, 2.35);                    // a touch pinched or a touch boxy
+  const tilt = rnd(-0.08, 0.08);
+  const base = (a) => {
+    const c = Math.cos(a), s = Math.sin(a);
+    const rx = c >= 0 ? rxR : rxL, ry = s >= 0 ? ryB : ryT;
+    const r = 1 / Math.pow(Math.pow(Math.abs(c) / rx, shapeP) + Math.pow(Math.abs(s) / ry, shapeP), 1 / shapeP);
+    return [c * r, s * r];
+  };
   // Counter-clockwise on screen (angle decreasing, y down), starting near the top.
-  const start = -Math.PI / 2 + rnd(-0.7, 0.9);
-  // About half the time a short overlap, otherwise a longer second pass.
-  const extra = Math.random() < 0.5 ? rnd(0.2, 0.6) : rnd(0.9, 2.2);
-  const sweep = Math.PI * 2 + extra;
-  const spread = rnd(0.035, 0.08);                   // how far the second pass drifts out
-  const ph = rnd(0, 6);
+  const start = -Math.PI / 2 + rnd(-0.8, 0.6);
+  const sweep = Math.PI * 2 + rnd(0.3, 1.1);
+  // The drift that keeps it open: size grows or shrinks over the stroke, and
+  // the centre wanders, so start and end sit on different tracks.
+  const grow = (Math.random() < 0.65 ? 1 : -1) * rnd(0.05, 0.11);
+  const wander = [rnd(-0.05, 0.05) * Math.min(w, h), rnd(-0.05, 0.05) * Math.min(w, h)];
+  const ph = rnd(0, 6), amp = rnd(0.005, 0.015);
   const N = 220, pts = [];
   for (let i = 0; i <= N; i++) {
     const t = i / N;
     const a = start - sweep * t;
-    const past = Math.max(0, (sweep * t - Math.PI * 2 + 0.35) / (extra + 0.35)); // 0 until the lap closes
-    const k = 1 + spread * past ** 1.3 + 0.006 * Math.sin(2 * a + ph);
-    const ex = Math.cos(a) * rx * k * (1 + egg * Math.sin(a));
-    const ey = Math.sin(a) * ry * k;
-    pts.push([ex, ey]);
+    const [bx, by] = base(a);
+    const k = 1 - grow / 2 + grow * t + amp * Math.sin(2 * a + ph);
+    pts.push([bx * k + wander[0] * t, by * k + wander[1] * t]);
   }
   // Lift-off: over the last few percent the line straightens along its tangent.
-  const n = pts.length, from = Math.floor(n * 0.95);
+  const n = pts.length, from = Math.floor(n * 0.94);
   const [fx, fy] = pts[from], [gx, gy] = pts[from - 1];
   for (let i = from + 1; i < n; i++) {
     const u = (i - from) / (n - from);
     const sx = fx + (fx - gx) * (i - from), sy = fy + (fy - gy) * (i - from);
     pts[i] = [pts[i][0] + (sx - pts[i][0]) * u, pts[i][1] + (sy - pts[i][1]) * u];
+  }
+  // The set-down: the first few percent come in a little straighter too, so
+  // the start reads as a mark that began outside the curve.
+  const lead = Math.floor(n * 0.04), [hx, hy] = pts[lead], [ix, iy] = pts[lead + 1];
+  for (let i = 0; i < lead; i++) {
+    const u = (lead - i) / lead;
+    const sx = hx - (ix - hx) * (lead - i), sy = hy - (iy - hy) * (lead - i);
+    pts[i] = [pts[i][0] + (sx - pts[i][0]) * u * 0.7, pts[i][1] + (sy - pts[i][1]) * u * 0.7];
   }
   return pts.map(([x, y]) => [cx + x * Math.cos(tilt) - y * Math.sin(tilt), cy + x * Math.sin(tilt) + y * Math.cos(tilt)]);
 }
