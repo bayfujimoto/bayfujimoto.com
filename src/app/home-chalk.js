@@ -1,5 +1,6 @@
 // A chalk oval, drawn by hand around one series on the homepage, with the
-// series' name written beside it in the same chalk.
+// series' name written beside it in the same chalk (shown at once; only the
+// oval is drawn).
 //
 // No two ovals match: each one starts somewhere near the top, runs counter-
 // clockwise, leans, sits a little off-centre, is a little too small or too
@@ -80,9 +81,10 @@ export function drawChalk(cluster, pieces, name) {
   }
   placeLabel(pts, name);
 
-  if (reduced()) { segs.forEach((s) => (s.style.strokeDashoffset = "0")); label.style.opacity = "1"; label.style.clipPath = "none"; return; }
-  label.style.opacity = "0";
-  label.style.clipPath = "inset(0 100% 0 0)";
+  // The name is there the moment the hover starts; only the oval is drawn.
+  label.style.opacity = "1";
+  label.style.clipPath = "none";
+  if (reduced()) { segs.forEach((s) => (s.style.strokeDashoffset = "0")); return; }
   const startAt = performance.now();
   const tick = (now) => {
     const t = Math.min(1, (now - startAt) / DURATION);
@@ -90,10 +92,6 @@ export function drawChalk(cluster, pieces, name) {
     const p = t ** 1.7;
     const done = p * SEGMENTS;
     segs.forEach((s, i) => { s.style.strokeDashoffset = String(Math.max(0, Math.min(1, 1 - (done - i)))); });
-    // The name is written as the loop closes.
-    const w = Math.max(0, Math.min(1, (t - 0.55) / 0.45));
-    label.style.opacity = w > 0 ? "1" : "0";
-    label.style.clipPath = `inset(-20% ${((1 - w) * 100).toFixed(1)}% -20% 0)`;
     if (t < 1) raf = requestAnimationFrame(tick);
   };
   raf = requestAnimationFrame(tick);
