@@ -150,10 +150,10 @@ function ovalPoints({ x0, y0, x1, y1 }) {
   };
   // Counter-clockwise on screen (angle decreasing, y down), starting near the top.
   const start = -Math.PI / 2 + rnd(-0.8, 0.6);
-  const sweep = Math.PI * 2 + rnd(0.3, 1.1);
+  const sweep = Math.PI * 2 + rnd(0.7, 1.4);
   // The drift that keeps it open: size grows or shrinks over the stroke, and
   // the centre wanders, so start and end sit on different tracks.
-  const grow = (Math.random() < 0.65 ? 1 : -1) * rnd(0.05, 0.11);
+  const grow = (Math.random() < 0.65 ? 1 : -1) * rnd(0.08, 0.15);
   const wander = [rnd(-0.05, 0.05) * Math.min(w, h), rnd(-0.05, 0.05) * Math.min(w, h)];
   const ph = rnd(0, 6), amp = rnd(0.005, 0.015);
   const N = 220, pts = [];
@@ -165,12 +165,12 @@ function ovalPoints({ x0, y0, x1, y1 }) {
     pts.push([bx * k + wander[0] * t, by * k + wander[1] * t]);
   }
   // Lift-off: over the last few percent the line straightens along its tangent.
-  const n = pts.length, from = Math.floor(n * 0.94);
+  const n = pts.length, from = Math.floor(n * 0.9);
   const [fx, fy] = pts[from], [gx, gy] = pts[from - 1];
   for (let i = from + 1; i < n; i++) {
     const u = (i - from) / (n - from);
-    const sx = fx + (fx - gx) * (i - from), sy = fy + (fy - gy) * (i - from);
-    pts[i] = [pts[i][0] + (sx - pts[i][0]) * u, pts[i][1] + (sy - pts[i][1]) * u];
+    const sx = fx + (fx - gx) * (i - from) * 1.15, sy = fy + (fy - gy) * (i - from) * 1.15;
+    pts[i] = [pts[i][0] + (sx - pts[i][0]) * Math.min(1, u * 1.4), pts[i][1] + (sy - pts[i][1]) * Math.min(1, u * 1.4)];
   }
   // The set-down: the first few percent come in a little straighter too, so
   // the start reads as a mark that began outside the curve.
