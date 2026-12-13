@@ -2218,9 +2218,13 @@ body {
 
 /* ── Custom cursor (carried over from the admin; src/app/cursor.js) ──
    A square that stretches into a thin crosshair over anything clickable, in
-   the site's lightest colour. Only on fine pointers: the script adds
+   the wordmark's colour, with a dark hairline edge so it stays visible over
+   the light documents as well as the dark ground. Only on fine pointers: the script adds
    .has-site-cursor, so touch screens keep their normal behaviour. */
-:root { --site-cursor: #fbf9f4; }
+:root {
+  --site-cursor: #f1e7d4;                      /* the wordmark's colour */
+  --site-cursor-edge: rgba(20, 19, 19, 0.85);  /* the homepage ground, as a hairline */
+}
 
 .has-site-cursor,
 .has-site-cursor * {
@@ -2234,6 +2238,7 @@ body {
   width: 7px;
   height: 7px;
   background: var(--site-cursor);
+  box-shadow: 0 0 0 1px var(--site-cursor-edge);
   pointer-events: none;
   z-index: 99999;
   transform: translate(-50%, -50%);
@@ -2255,6 +2260,7 @@ body {
   width: 0;
   height: 1px;
   background: var(--site-cursor);
+  box-shadow: 0 0 0 1px var(--site-cursor-edge);
   transition: width 0.08s steps(2, end);
 }
 .site-cursor.is-interactive { width: 1px; height: 14px; }
