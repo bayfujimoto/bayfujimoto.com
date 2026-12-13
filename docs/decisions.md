@@ -600,3 +600,7 @@ When a meaningful project decision is made:
 2. mark its status
 3. note why it was made
 4. note when it should be revisited if not fully settled
+### Homepage hover: chalk oval and captions (2026-12-13)
+- decision: Pointing at a homepage document (mouse hover or keyboard focus) draws a thin, hand-drawn chalk oval around that document's whole series (`src/app/home-chalk.js`: a fresh wobbling, overshooting loop each time, SVG noise filter for grain, drawn with a stroke-dashoffset transition; shown at once under reduced motion). The bottom-right intro is replaced by that subcollection's caption (`home-layout.json` → `captions`, keyed `series/subcollection` or `series`).
+- decision: On touch there is no hover, so the first tap shows the oval and caption and a second tap on the same document opens it. On the phone layout, which has no intro, the caption shows as a line at the foot of the screen.
+- note: The captions are placeholder text for now; Bay will write the final wording.

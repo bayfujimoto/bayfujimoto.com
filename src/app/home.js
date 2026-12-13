@@ -15,6 +15,7 @@ import { subscribe, getState } from "./state.js";
 import { buildDocBundles, DEFAULT_LAYOUT } from "./desk-docs.js";
 import { renderPaper, ensureFonts } from "./paper.js";
 import HOME from "../content/home-layout.json";
+import { mountChalk, drawChalk, clearChalk } from "./home-chalk.js";
 import "../styles/home.css";
 
 const PHONE_MAX = 600;    // px of window width at and below which the phone layout is used
@@ -58,6 +59,8 @@ export async function mountHome(arc, mountEl) {
   sizer.appendChild(stage);
   root.appendChild(sizer);
   mountEl.appendChild(root);
+  // A tap on the table itself, away from any document, puts the oval away.
+  root.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse" && !e.target.closest(".home__piece")) hoverOff(); });
 
   await ensureFonts();
   const painted = build();
@@ -82,6 +85,8 @@ function build() {
   const L = HOME[name];
   built = name;
   stage.innerHTML = "";
+  shownCaption = null;
+  armed = null;
   root.dataset.layout = name;
   stage.style.width = `${L.width}px`;
   stage.style.height = `${L.height}px`;
@@ -101,12 +106,22 @@ function build() {
     Object.assign(btn.style, { left: `${p.x}px`, top: `${p.y}px`, width: `${p.w}px`, height: `${h}px`, zIndex: String(z + 1) });
     if (p.rot) btn.style.transform = `rotate(${p.rot}deg)`;
     btn.dataset.w = p.w; btn.dataset.h = h;
-    btn.addEventListener("click", () => navigate(patch));
-    // The accumulation fan is one bundle: pointing at any sheet lifts all of them.
-    if (p.bundle === "accumulation") {
-      btn.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") root.dataset.lift = "accumulation"; });
-      btn.addEventListener("pointerleave", () => { delete root.dataset.lift; });
-    }
+    // On touch there is no hover, so the first tap does what hover does
+    // (circles the series, shows the caption) and a second tap on the same
+    // document opens it.
+    btn.addEventListener("pointerdown", (e) => { lastPointer = e.pointerType; });
+    btn.addEventListener("click", () => {
+      if (lastPointer === "touch" && armed !== btn) { armed = btn; hoverOn(btn); return; }
+      armed = null;
+      navigate(patch);
+    });
+    // Pointing at a document (or tabbing to it) circles its series in chalk
+    // and puts what it holds where the intro stands.
+    btn.dataset.caption = spec.sub ? `${p.bundle}/${spec.sub}` : p.bundle;
+    btn.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") hoverOn(btn); });
+    btn.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hoverOff(); });
+    btn.addEventListener("focus", () => { if (btn.matches(":focus-visible")) hoverOn(btn); });
+    btn.addEventListener("blur", hoverOff);
     byCluster.get(p.bundle)?.push(btn);
     jobs.push(paint(btn, spec, p));
   });
@@ -128,17 +143,71 @@ function build() {
     Object.assign(t.style, { left: `${L.tagline.x}px`, top: `${L.tagline.y}px`, fontSize: `${L.tagline.size}px` });
     word.after(t);
   }
+  intro = null;
   if (L.intro && archive.guide?.intro) {
     const p = document.createElement("p");
     p.className = "home__intro";
+    p.setAttribute("aria-live", "polite");
     p.textContent = archive.guide.intro;
+    intro = p;
     Object.assign(p.style, { left: `${L.intro.x}px`, top: `${L.intro.y}px`, width: `${L.intro.w}px`, fontSize: `${L.intro.size}px` });
     stage.appendChild(p);
   }
 
+  caption?.remove();
+  caption = null;
+  if (!intro) {
+    caption = document.createElement("p");
+    caption.className = "home__caption";
+    caption.setAttribute("aria-live", "polite");
+    root.appendChild(caption);
+  }
+  mountChalk(stage);
   fit();
   onState(getState());
   return Promise.all(jobs);
+}
+
+// ── Hover: chalk oval + caption ──────────────────────────────────────────────
+let intro = null, caption = null, leaveTimer = 0, swapTimer = 0, shownCaption = null;
+let lastPointer = "mouse", armed = null;
+
+function hoverOn(btn) {
+  clearTimeout(leaveTimer);
+  if (root.dataset.focus) return;
+  const cluster = btn.dataset.cluster;
+  root.dataset.lift = cluster === "accumulation" ? "accumulation" : "";
+  drawChalk(cluster, [...stage.querySelectorAll(`.home__piece[data-cluster="${cluster}"]`)]);
+  showCaption(HOME.captions?.[btn.dataset.caption] || null);
+}
+
+// A short grace period, so moving across the gap between two documents of
+// one series does not wipe and redraw the oval.
+function hoverOff() {
+  clearTimeout(leaveTimer);
+  leaveTimer = setTimeout(() => {
+    armed = null;
+    delete root.dataset.lift;
+    clearChalk();
+    showCaption(null);
+  }, 140);
+}
+
+// Swap the intro's words for a caption (null puts the intro back), with a
+// quick fade between them.
+function showCaption(text) {
+  // The desktop puts it in the intro's place; the phone has no intro, so it
+  // gets a line of its own at the foot of the screen.
+  const el = intro || caption;
+  if (!el || shownCaption === text) return;
+  shownCaption = text;
+  clearTimeout(swapTimer);
+  el.classList.add("home__intro--swapping");
+  swapTimer = setTimeout(() => {
+    el.textContent = text || (el === intro ? archive.guide.intro : "");
+    el.classList.toggle("home__intro--caption", !!text);
+    el.classList.remove("home__intro--swapping");
+  }, 120);
 }
 
 // Scale the reference screen to the window: desktop fits whole and centres;
@@ -203,6 +272,8 @@ function repaintIfBlurry() {
 // The series level is this page with one cluster in focus.
 function onState(state) {
   if (!root) return;
+  // Leaving the homepage (opening a grid, a record, a series) drops the hover.
+  if (state.layer !== "desk") { clearTimeout(leaveTimer); delete root.dataset.lift; clearChalk(); showCaption(null); }
   // Only the series level itself (its URL, or its breadcrumb) focuses a cluster;
   // a grid or record opened from the homepage leaves the composition whole.
   const focus = state.layer === "series" && HOME.clusters.includes(state.series) ? state.series : null;
