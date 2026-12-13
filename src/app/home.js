@@ -194,15 +194,12 @@ function hoverOn(btn) {
 // grace period keeps the caption steady across the gap between two documents.
 function hoverOff() {
   clearTimeout(leaveTimer);
-  leaveTimer = setTimeout(() => {
-    armed = null;
-    delete root.dataset.lift;
-    showCaption(null);
-  }, 140);
+  leaveTimer = setTimeout(hoverClear, 140);
 }
 
-// Clear everything, the oval included: a tap on the bare table, or leaving
-// the homepage.
+// Clear everything, the oval and its label included: the pointer leaving the
+// documents (after a short grace, so moving between pieces of one series
+// keeps the oval), a tap on the bare table, or leaving the homepage.
 function hoverClear() {
   clearTimeout(leaveTimer);
   armed = null;
