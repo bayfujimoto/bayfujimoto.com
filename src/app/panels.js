@@ -657,7 +657,7 @@ function makeCVSheet(itemId) {
   const frames = entries.map((e) => ({ ...e, key: e.id, label: e.title, mark: marks[e.id] || "" }));
   const frameFor = (id) => frames.find((f) => f.key === id) || frames[0] || null;
 
-  const exit = () => navigate({ layer: "series", series: "identity", subcollection: null, item: null });
+  const exit = () => navigate({ layer: "desk", series: null, subcollection: null, view: null, item: null });
   const veil = makeVeil(exit);
   const content = makeContent();
   content.classList.add("layer-content--item-card");
@@ -843,7 +843,7 @@ function makeContactSheet(itemId) {
   const items = archive.series["identity"]?.subcollections["contact"]?.items || [];
   const item = items.find((i) => i.id === itemId) || items[0] || null;
 
-  const exit = () => navigate({ layer: "series", series: "identity", subcollection: null, item: null });
+  const exit = () => navigate({ layer: "desk", series: null, subcollection: null, view: null, item: null });
   const veil = makeVeil(exit);
   const content = makeContent();
   content.classList.add("layer-content--item-card");
@@ -911,7 +911,7 @@ function makeBrowseSheet(seriesKey, subKey, viewSlug, openItemId) {
     if (isFlatSeries) {
       navigate({ layer: "desk" });
     } else {
-      navigate({ layer: "series", series: seriesKey, subcollection: null, item: null });
+      navigate({ layer: "desk", series: null, subcollection: null, view: null, item: null });
     }
   });
 
@@ -1472,7 +1472,7 @@ function makeBrowseSheet(seriesKey, subKey, viewSlug, openItemId) {
     if (isFlatSeries) {
       navigate({ layer: "desk" });
     } else {
-      navigate({ layer: "series", series: seriesKey, subcollection: null, item: null });
+      navigate({ layer: "desk", series: null, subcollection: null, view: null, item: null });
     }
   };
 

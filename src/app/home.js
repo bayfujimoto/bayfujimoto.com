@@ -198,7 +198,9 @@ function repaintIfBlurry() {
 // The series level is this page with one cluster in focus.
 function onState(state) {
   if (!root) return;
-  const focus = state.layer === "desk" || state.layer === "guide" || !HOME.clusters.includes(state.series) ? null : state.series;
+  // Only the series level itself (its URL, or its breadcrumb) focuses a cluster;
+  // a grid or record opened from the homepage leaves the composition whole.
+  const focus = state.layer === "series" && HOME.clusters.includes(state.series) ? state.series : null;
   if ((root.dataset.focus || null) === focus) return;
   if (focus) root.dataset.focus = focus; else delete root.dataset.focus;
   if (focus && built === "phone" && state.layer === "series") {
