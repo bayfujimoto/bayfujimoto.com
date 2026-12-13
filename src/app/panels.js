@@ -4,7 +4,6 @@ import { imageUrl } from "./image-url.js";
 import { resolveCreator, resolveSlots, titleIsGiven, isFolded, channelHref } from "../shared/field-schema.js";
 import { mdToHtml } from "./markdown.js";
 import { mountHome } from "./home.js";
-import { dismissLoadingScreen } from "./loading.js";
 import { mountTimelinePlate } from "./timeline-plate.js";
 import { makeCallingCard, CALLING_CARD_MM } from "./calling-card.js";
 
@@ -209,7 +208,7 @@ export async function initPanels() {
   archive = await res.json();
 
   renderDesk();
-  mountHome(archive, app).then(dismissLoadingScreen, dismissLoadingScreen);
+  mountHome(archive, app).catch(() => {});
 
   subscribe(onStateChange);
 

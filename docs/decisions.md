@@ -28,6 +28,8 @@ The homepage is a flat composition of the desk's documents, laid out by hand on 
 - The admin's Desk layout editor is removed, with no replacement for now; the layout is edited in the JSON file.
 - A hover hint overlay explaining the homepage is planned separately.
 - The 3D papers desk it replaces is kept, unchanged, on the `desk-3d` branch.
+- No loading screen (removed 2026-12-13 at Bay's ask): the page opens straight onto the dark ground and the documents paint in as they load.
+- Public-site cursor (2026-12-13): the admin's square/crosshair cursor, on fine pointers only, in one of two cream shades chosen by the luminance beneath it (#eee6d2 on dark, #1a1914 on light; at least 4:1 contrast) (`src/app/cursor.js`).
 
 Why: the 3D desk read as disorderly, with no hierarchy, and was slow to load (3.3 s to lift the loading screen, measured live). Supersedes "Desk realism" and the desk-object interaction below where they conflict.
 
