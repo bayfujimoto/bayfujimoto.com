@@ -2218,15 +2218,19 @@ body {
 
 /* ── Custom cursor (carried over from the admin; src/app/cursor.js) ──
    A square that stretches into a thin crosshair over anything clickable. It
-   has no colour of its own: it shows the inverse of whatever is beneath it,
-   pulled to a shade of the wordmark's cream (#f1e7d4), so it reads light on
-   the dark ground and dark on the paper. The shape is a clip-path on one
+   has no colour of its own: it reads what is beneath it and shows one of two
+   cream shades, light on dark backdrops and dark on light ones. The shape is a clip-path on one
    15 px box (a backdrop-filter can't be nested, so no ::before arm). Only on
    fine pointers: the script adds .has-site-cursor, so touch screens keep
    their normal behaviour. */
 :root {
-  /* invert what's beneath, drop its colour, then tint it toward the cream */
-  --site-cursor-filter: invert(1) grayscale(1) sepia(0.35) brightness(0.9);
+  /* Two shades only, picked by what's beneath: invert and drop colour, snap
+     to black or white at the midpoint (contrast), then map white to the
+     wordmark's cream (#f1e7d4) and black to a dark warm shade (#2a2620).
+     The switch sits near the luminance where both shades contrast equally,
+     so the cursor stays at about 4.4:1 or better on any backdrop: cream on
+     the dark ground, dark on paper. */
+  --site-cursor-filter: invert(1) grayscale(1) brightness(0.943) contrast(1000) invert(0.0974) sepia(0.35) brightness(0.932);
   --site-cursor-square: polygon(4px 4px, 11px 4px, 11px 4px, 11px 4px, 11px 11px, 11px 11px,
                                 11px 11px, 4px 11px, 4px 11px, 4px 11px, 4px 4px, 4px 4px);
   --site-cursor-cross:  polygon(6.5px 0, 8.5px 0, 8.5px 6.5px, 15px 6.5px, 15px 8.5px, 8.5px 8.5px,
