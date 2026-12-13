@@ -593,6 +593,8 @@ The interface should not assume all items need inspection.
 
 ## Desk layout
 
+**Removed 2026-12-13** with the 3D desk (decisions.md, "Homepage: a flat composition"). The homepage layout is now `src/content/home-layout.json`, edited by hand; no editor replaces this one for now. The section below describes the editor as it was; it is kept on the `desk-3d` branch.
+
 The Explorer's `[~] Desk layout` node (and `:desk`) opens the desk's composition editor in the Record pane (`src/admin/views/desk-layout.js`). It is not a form over content: it is the desk itself, held in an iframe at `/?edit=desk` at a real viewport — desktop 1440 × 900 or mobile 390 × 844, toggled at the top and scaled to the pane — and driven live over postMessage (the desk's end is in `src/app/desk-scene.js`).
 
 What it edits, per regime, in stage px and degrees:

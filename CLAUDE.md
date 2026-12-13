@@ -35,7 +35,7 @@ These requirements apply to every phase going forward. The mobile site must keep
 - **Minimum font size:** All overlay text must remain readable at 375px. Use `--overlay-padding: 1rem` at mobile breakpoint. Never set text below `0.65rem` on mobile.
 - **iOS input zoom prevention:** Admin form inputs must have `font-size: 16px` minimum to prevent iOS from zooming on focus. Apply in `src/admin/styles.css`.
 - **Touch targets:** All interactive overlay elements (breadcrumb segments, subnav buttons, prev/next arrows, grid cell buttons, admin mobile tabstrip) must have a minimum touch target of 44×44px. Use `min-height: 44px` with `display: inline-flex; align-items: center`.
-- **Desk on mobile:** The desk grid collapses to 2 columns at ≤600px. Labels remain legible.
+- **Homepage on mobile:** At ≤600px the homepage uses its phone layout (`home-layout.json` → `phone`): a 390-wide column scaled to the screen width that scrolls. Pieces drawn under 44px get an invisible tap margin.
 - **Item image on mobile:** `max-height: 60vh; max-width: 90vw` at ≤600px so the image doesn't fill the entire screen and leave no room for overlays.
 - **Admin on mobile:** At ≤700px the admin's three-pane shell collapses to a single visible pane controlled by a bottom tabstrip (`[e] [r] [l]`). Vim modality strictly disables — keyboard shortcuts, mode chip, and keymap legend all hide. Tap and native form focus carry the entire mobile interaction model. See `docs/admin-interface.md`.
 

@@ -1,0 +1,52 @@
+{
+  "_note": "The homepage composition, laid out by hand on the Claude Design canvas 'Homepage composition' (2026-12-13). Positions are CSS px on a reference screen: desktop 1440 x 900 (scaled to fit the window), phone 390 wide (scaled to the width, scrolls). Each piece names a desk document by bundle + key (desk-docs.js); x/y are the top-left of the unrotated sheet, w its width (height follows the sheet), rot degrees about its centre, crop the fraction cut from the bottom. Pieces are drawn in list order (later on top). The order of `clusters` is the tab order.",
+  "clusters": ["identity", "creation", "labor", "consumption", "accumulation"],
+  "desktop": {
+    "width": 1440,
+    "height": 900,
+    "pieces": [
+      { "bundle": "identity", "key": "cv", "x": 111, "y": 233, "w": 123 },
+      { "bundle": "identity", "key": "contact", "x": 125, "y": 111, "w": 108 },
+      { "bundle": "identity", "key": "biography", "x": 94, "y": 191, "w": 140 },
+      { "bundle": "labor", "key": "drawing", "x": 384, "y": 382, "w": 325, "h": 492, "rot": 90, "crop": 0.1693 },
+      { "bundle": "consumption", "key": "ticket", "x": 899, "y": 109, "w": 212 },
+      { "bundle": "consumption", "key": "disc", "x": 1176, "y": 111, "w": 170 },
+      { "bundle": "consumption", "key": "slip", "x": 899, "y": 214, "w": 107 },
+      { "bundle": "consumption", "key": "form", "x": 1030, "y": 214, "w": 127 },
+      { "bundle": "consumption", "key": "cartridge", "x": 1126, "y": 151, "w": 31 },
+      { "bundle": "creation", "key": "sketch", "x": 300, "y": 109, "w": 264 },
+      { "bundle": "creation", "key": "print", "x": 586, "y": 250, "w": 248 },
+      { "bundle": "creation", "key": "notes", "x": 680, "y": 111, "w": 154 },
+      { "bundle": "accumulation", "key": "EPH-2026-039", "x": 979, "y": 468, "w": 77, "rot": 8 },
+      { "bundle": "creation", "key": "strip", "x": 586, "y": 111, "w": 79 },
+      { "bundle": "accumulation", "key": "EPH-2026-006", "x": 917, "y": 474, "w": 77, "rot": 3 },
+      { "bundle": "accumulation", "key": "EPH-2026-036", "x": 841, "y": 507, "w": 119, "rot": -90 }
+    ],
+    "wordmark": { "x": 1194, "y": 801, "size": 40 },
+    "intro": { "x": 1194, "y": 466, "w": 189, "size": 14 }
+  },
+  "phone": {
+    "width": 390,
+    "height": 1060,
+    "pieces": [
+      { "bundle": "identity", "key": "cv", "x": 18, "y": 186, "w": 87 },
+      { "bundle": "identity", "key": "contact", "x": 19, "y": 99, "w": 77 },
+      { "bundle": "identity", "key": "biography", "x": 18, "y": 156, "w": 99 },
+      { "bundle": "labor", "key": "drawing", "x": 79, "y": 726, "w": 230, "h": 350, "rot": 90, "crop": 0.1693 },
+      { "bundle": "consumption", "key": "ticket", "x": 150, "y": 99, "w": 151 },
+      { "bundle": "consumption", "key": "disc", "x": 251, "y": 175, "w": 121 },
+      { "bundle": "consumption", "key": "slip", "x": 150, "y": 307, "w": 77 },
+      { "bundle": "consumption", "key": "form", "x": 150, "y": 175, "w": 90 },
+      { "bundle": "consumption", "key": "cartridge", "x": 312, "y": 129, "w": 23 },
+      { "bundle": "creation", "key": "sketch", "x": 19, "y": 534, "w": 173 },
+      { "bundle": "creation", "key": "print", "x": 209, "y": 626, "w": 163 },
+      { "bundle": "creation", "key": "notes", "x": 269, "y": 535, "w": 101 },
+      { "bundle": "accumulation", "key": "EPH-2026-039", "x": 291, "y": 385, "w": 54, "rot": 8 },
+      { "bundle": "creation", "key": "strip", "x": 209, "y": 535, "w": 51 },
+      { "bundle": "accumulation", "key": "EPH-2026-006", "x": 247, "y": 390, "w": 54, "rot": 3 },
+      { "bundle": "accumulation", "key": "EPH-2026-036", "x": 194, "y": 413, "w": 85, "rot": -90 }
+    ],
+    "wordmark": { "x": 18, "y": 22, "size": 28 },
+    "tagline": { "x": 18, "y": 56, "size": 15, "text": "some of my memories" }
+  }
+}

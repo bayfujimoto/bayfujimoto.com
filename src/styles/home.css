@@ -1,0 +1,109 @@
+/* The homepage — src/app/home.js. A reference screen (1440 × 900, or 390 wide
+   on a phone) scaled to the window; documents placed on it as buttons. */
+
+.home {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #141313;
+  pointer-events: auto;
+}
+.home[data-layout="phone"] {
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.home__sizer {
+  position: relative;
+  width: 100%;
+  height: var(--home-h, 100%);
+}
+.home__stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.home__piece {
+  position: absolute;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.5s var(--ease-base, ease), filter 0.3s var(--ease-base, ease);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+}
+.home__piece--painted { opacity: 1; }
+/* The tap target: an invisible margin on pieces drawn smaller than 44 px. */
+.home__piece::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--hit-y, 0px)) calc(-1 * var(--hit-x, 0px));
+}
+.home__piece:has(.home__sheet) { overflow: visible; }
+.home__piece--drawing { overflow: hidden !important; }
+.home__sheet {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+/* The disc's sheet is square; the desk cut it round with its geometry. */
+.home__piece--disc .home__sheet { clip-path: circle(50%); }
+
+.home__piece:focus-visible {
+  outline: 2px solid rgba(255, 236, 200, 0.9);
+  outline-offset: 4px;
+}
+@media (hover: hover) {
+  .home__piece:hover { filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.6)) brightness(1.06); }
+}
+
+.home__wordmark,
+.home__tagline,
+.home__intro {
+  position: absolute;
+  margin: 0;
+  color: #f1e7d4;
+  font-family: "EB Garamond", Georgia, serif;
+}
+.home__wordmark {
+  padding: 0;
+  border: 0;
+  background: none;
+  line-height: 1;
+  cursor: pointer;
+}
+.home__tagline { font-style: italic; color: rgba(241, 231, 212, 0.8); line-height: 1.3; }
+.home__intro { line-height: 1.5; color: rgba(241, 231, 212, 0.86); }
+
+/* Series level: the chosen cluster stays; the rest step back. */
+.home[data-focus] .home__piece { opacity: 0.18; }
+.home[data-focus="identity"] .home__piece[data-cluster="identity"],
+.home[data-focus="labor"] .home__piece[data-cluster="labor"],
+.home[data-focus="consumption"] .home__piece[data-cluster="consumption"],
+.home[data-focus="creation"] .home__piece[data-cluster="creation"],
+.home[data-focus="accumulation"] .home__piece[data-cluster="accumulation"] { opacity: 1; }
+.home[data-focus] .home__intro { opacity: 0.18; transition: opacity 0.3s; }
+
+/* The series level's sheet leaves the homepage visible and live beneath it. */
+.layer-veil--clear,
+.layer-veil--clear.layer-veil--visible {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  pointer-events: none;
+}
+.layer-content--focus .layer-meta { pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .home__piece { transition: none; }
+}
+
+/* At the series level the series' title takes the bottom-right corner. */
+.home__wordmark { transition: opacity 0.3s var(--ease-base, ease); }
+.home[data-focus] .home__wordmark { opacity: 0; visibility: hidden; }

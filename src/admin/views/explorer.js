@@ -116,11 +116,7 @@ export function renderExplorer(archive, callbacks = {}) {
     label: archive?.guide?.label || 'Guide',
     path:  'guide',
   };
-  // A 'desk' node beside it — the layout editor for the desk itself (where
-  // every bundle, sheet, object and clip sits; which records lie on the
-  // accumulation bundle). Not content: composition.
-  const deskNode = { type: 'desk', label: 'Desk layout', path: 'desk' };
-  const forest = [model, constellationsNode, guideNode, deskNode];
+  const forest = [model, constellationsNode, guideNode];
 
   // First-time defaults: open the root and every series so the user lands on
   // a meaningful skeleton instead of a single collapsed line.

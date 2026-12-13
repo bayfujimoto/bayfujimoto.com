@@ -17,6 +17,20 @@ Its purpose is to prevent drift, repetition, and silent contradictions over time
 
 ## Confirmed decisions
 
+### Homepage: a flat composition (2026-12-13)
+Status: confirmed
+
+The homepage is a flat composition of the desk's documents, laid out by hand on a design canvas and recorded in `src/content/home-layout.json` (a 1440 × 900 desktop screen scaled to the window; a 390-wide phone column that scrolls). Each sheet is painted by `paper.js` into a 2D canvas. There is no WebGL on the homepage; Three.js loads only with a card that shows a turning model.
+
+- Clusters are series; documents are subcollections. A document opens its subcollection's grid.
+- The series level is the homepage with that cluster in focus (the others dim). The fan (the lifted bundle) and the text-list series sheet are removed. The breadcrumb keeps its four levels, and its root is still "desk".
+- The intro beside the composition is the Guide's intro. The three accumulation documents are fixed records, as laid out.
+- The admin's Desk layout editor is removed, with no replacement for now; the layout is edited in the JSON file.
+- A hover hint overlay explaining the homepage is planned separately.
+- The 3D papers desk it replaces is kept, unchanged, on the `desk-3d` branch.
+
+Why: the 3D desk read as disorderly, with no hierarchy, and was slow to load (3.3 s to lift the loading screen, measured live). Supersedes "Desk realism" and the desk-object interaction below where they conflict.
+
 ### Project identity
 - status: confirmed
 - decision: The site is a personal archive, not a conventional portfolio.

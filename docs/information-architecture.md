@@ -118,13 +118,12 @@ A small block of amber resin at slight remove from the six navigable objects. It
 The site reveals complexity in four layers:
 
 ### Layer 1 — Desk (homepage)
-A sparse, literal desk scene with five top-level objects. Each object represents a series. Clicking an object opens the category interior for that series.
+As of 2026-12-13: a flat composition of documents in five clusters, one per series (`src/app/home.js`, `src/content/home-layout.json`; decisions.md, "Homepage: a flat composition"). Each document is a subcollection, and clicking it opens that subcollection's grid. The breadcrumb's root is still "desk".
 
-- Strongest material treatment. Wood texture, lighting, real desk surface.
-- No navigation bar. "Archive guide" is the only persistent text link.
-- Does not describe content — objects carry meaning through material metaphor.
+### Layer 2 — Series level
+As of 2026-12-13 the series level is the homepage with that series' cluster in focus, reached from the series crumb; the rest of this section describes the earlier series interiors.
 
-### Layer 2 — Category Interior (series page)
+### Layer 2 (earlier) — Category Interior (series page)
 Opening an object reveals the series interior. Each series uses its object metaphor as a physical container:
 
 - Identity: document packet / dossier

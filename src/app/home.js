@@ -1,0 +1,208 @@
+// The homepage — the composition laid out by hand on the "Homepage
+// composition" canvas (2026-12-13), drawn flat. Each piece is a desk document
+// (desk-docs.js) painted by the same paper code the 3D desk used (paper.js),
+// shown as a 2D canvas inside a button: no WebGL, nothing redrawn once painted.
+//
+// Clusters are series and documents are subcollections. A document opens its
+// subcollection's grid; the series level is this page with that cluster in
+// focus (panels.js makeFocusSheet sets the state, this module dims the rest).
+// Positions live in src/content/home-layout.json: a 1440 × 900 desktop screen
+// scaled to fit the window, and a 390-wide phone column that scrolls.
+// The 3D desk this replaced is kept on the `desk-3d` branch.
+
+import { navigate } from "./router.js";
+import { subscribe, getState } from "./state.js";
+import { buildDocBundles, DEFAULT_LAYOUT } from "./desk-docs.js";
+import { renderPaper, ensureFonts } from "./paper.js";
+import HOME from "../content/home-layout.json";
+import "../styles/home.css";
+
+const PHONE_MAX = 600;    // px of window width at and below which the phone layout is used
+const MIN_TARGET = 44;    // px: the smallest tap target (CLAUDE.md, touch targets)
+const FLAT = new Set(["labor", "accumulation"]);
+
+let root = null, stage = null, archive = null, specs = null, built = null;
+
+const layoutName = () => (window.innerWidth <= PHONE_MAX ? "phone" : "desktop");
+
+const cap = (t) => (!t ? t : t.length <= 3 ? t.toUpperCase() : t[0].toUpperCase() + t.slice(1));
+const records = (n) => `${n} ${n === 1 ? "record" : "records"}`;
+
+// Where a piece leads, and what it is called. Labor and accumulation have no
+// subcollections: their pieces open the series' grid.
+function destinationOf(bundle, spec) {
+  const s = archive.series[bundle];
+  if (FLAT.has(bundle) || !spec.sub || !s?.subcollections?.[spec.sub]) {
+    const n = s ? (s.items?.length ?? Object.values(s.subcollections || {}).reduce((t, sc) => t + sc.items.length, 0)) : 0;
+    const what = spec.label && spec.label !== spec.key ? `, ${spec.label}` : "";
+    return { patch: { layer: "browse", series: bundle, subcollection: null, view: "all", item: null }, label: `${s?.label || bundle}${what}: ${records(n)}` };
+  }
+  const sc = s.subcollections[spec.sub];
+  return { patch: { layer: "browse", series: bundle, subcollection: spec.sub, view: null, item: null }, label: `${s.label}, ${cap(sc.label)}: ${records(sc.items.length)}` };
+}
+
+export async function mountHome(arc, mountEl) {
+  archive = arc;
+  const accIds = new Set();
+  for (const L of ["desktop", "phone"]) HOME[L].pieces.forEach((p) => { if (p.bundle === "accumulation") accIds.add(p.key); });
+  const bundles = buildDocBundles(archive, { ...DEFAULT_LAYOUT, accumulation: [...accIds] });
+  specs = new Map();
+  bundles.forEach((b) => b.docs.forEach((d) => specs.set(`${b.id}/${d.key}`, d)));
+
+  root = document.createElement("div");
+  root.className = "home";
+  const sizer = document.createElement("div");
+  sizer.className = "home__sizer";
+  stage = document.createElement("div");
+  stage.className = "home__stage";
+  sizer.appendChild(stage);
+  root.appendChild(sizer);
+  mountEl.appendChild(root);
+
+  await ensureFonts();
+  const painted = build();
+  window.addEventListener("resize", onResize);
+  subscribe(onState);
+  onState(getState());
+  return painted;
+}
+
+let resizeTimer = 0;
+function onResize() {
+  if (built !== layoutName()) { build(); return; }
+  fit();
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(repaintIfBlurry, 250);
+}
+
+// Lay out the current layout's pieces and paint them. Resolves once every
+// sheet is painted (or has failed), so the loading screen can lift.
+function build() {
+  const name = layoutName();
+  const L = HOME[name];
+  built = name;
+  stage.innerHTML = "";
+  root.dataset.layout = name;
+  stage.style.width = `${L.width}px`;
+  stage.style.height = `${L.height}px`;
+
+  const byCluster = new Map(HOME.clusters.map((c) => [c, []]));
+  const jobs = [];
+  L.pieces.forEach((p, z) => {
+    const spec = specs.get(`${p.bundle}/${p.key}`);
+    if (!spec) return;
+    const { patch, label } = destinationOf(p.bundle, spec);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `home__piece home__piece--${p.key.startsWith("EPH-") ? "scan" : p.key}`;
+    btn.dataset.cluster = p.bundle;
+    btn.setAttribute("aria-label", label);
+    const h = p.h || Math.round((p.w * spec.h) / spec.w);
+    Object.assign(btn.style, { left: `${p.x}px`, top: `${p.y}px`, width: `${p.w}px`, height: `${h}px`, zIndex: String(z + 1) });
+    if (p.rot) btn.style.transform = `rotate(${p.rot}deg)`;
+    btn.dataset.w = p.w; btn.dataset.h = h;
+    btn.addEventListener("click", () => navigate(patch));
+    byCluster.get(p.bundle)?.push(btn);
+    jobs.push(paint(btn, spec, p));
+  });
+  // Tab order follows the clusters, not the stacking order.
+  for (const c of HOME.clusters) byCluster.get(c).forEach((b) => stage.appendChild(b));
+
+  const wm = L.wordmark;
+  const word = document.createElement("button");
+  word.type = "button";
+  word.className = "home__wordmark";
+  word.textContent = "bayfujimoto";
+  Object.assign(word.style, { left: `${wm.x}px`, top: `${wm.y}px`, fontSize: `${wm.size}px` });
+  word.addEventListener("click", () => navigate({ layer: "desk", series: null, subcollection: null, view: null, item: null }));
+  stage.prepend(word);
+  if (L.tagline) {
+    const t = document.createElement("p");
+    t.className = "home__tagline";
+    t.textContent = L.tagline.text;
+    Object.assign(t.style, { left: `${L.tagline.x}px`, top: `${L.tagline.y}px`, fontSize: `${L.tagline.size}px` });
+    word.after(t);
+  }
+  if (L.intro && archive.guide?.intro) {
+    const p = document.createElement("p");
+    p.className = "home__intro";
+    p.textContent = archive.guide.intro;
+    Object.assign(p.style, { left: `${L.intro.x}px`, top: `${L.intro.y}px`, width: `${L.intro.w}px`, fontSize: `${L.intro.size}px` });
+    stage.appendChild(p);
+  }
+
+  fit();
+  onState(getState());
+  return Promise.all(jobs);
+}
+
+// Scale the reference screen to the window: desktop fits whole and centres;
+// phone fills the width and scrolls.
+let scale = 1;
+function fit() {
+  const L = HOME[built];
+  const vw = document.documentElement.clientWidth, vh = window.innerHeight;
+  scale = built === "phone" ? vw / L.width : Math.min(vw / L.width, vh / L.height);
+  const left = Math.max(0, (vw - L.width * scale) / 2);
+  const top = built === "phone" ? 0 : Math.max(0, (vh - L.height * scale) / 2);
+  stage.style.transform = `translate(${left}px, ${top}px) scale(${scale})`;
+  root.style.setProperty("--home-h", `${L.height * scale}px`);
+  // A piece drawn smaller than a fingertip gets an invisible margin that
+  // brings its target up to MIN_TARGET (in reference px, so ÷ scale).
+  stage.querySelectorAll(".home__piece").forEach((b) => {
+    const hx = Math.max(0, (MIN_TARGET / scale - Number(b.dataset.w)) / 2);
+    const hy = Math.max(0, (MIN_TARGET / scale - Number(b.dataset.h)) / 2);
+    b.style.setProperty("--hit-x", `${hx}px`);
+    b.style.setProperty("--hit-y", `${hy}px`);
+  });
+}
+
+// Paint one sheet at the pixel density it is shown at.
+async function paint(btn, spec, p) {
+  const density = (p.w * scale * (window.devicePixelRatio || 1)) / spec.w;
+  btn.dataset.density = density;
+  try {
+    const r = await renderPaper({ ...spec, layers: (spec.layers || []).map((l) => ({ ...l })) }, Math.min(8, Math.max(1, density)));
+    const c = r && r.canvas;
+    if (!c) return;
+    c.className = "home__sheet";
+    c.setAttribute("aria-hidden", "true");
+    btn.replaceChildren(c);
+    // A print turns to match its photo (paper.js autoOrient): follow the
+    // sheet's own proportions unless the layout crops it.
+    if (!p.h) {
+      const h = Math.round((p.w * c.height) / c.width);
+      btn.style.height = `${h}px`; btn.dataset.h = h;
+    }
+    requestAnimationFrame(() => btn.classList.add("home__piece--painted"));
+  } catch (e) {
+    console.warn("[home] could not paint", spec.key, e);
+  }
+}
+
+// After a resize that enlarges the stage, sheets drawn for the old size read
+// soft: repaint those now more than 1.5× under their shown density.
+function repaintIfBlurry() {
+  const L = HOME[built];
+  stage.querySelectorAll(".home__piece").forEach((btn, i) => {
+    const want = (Number(btn.dataset.w) * scale * (window.devicePixelRatio || 1));
+    const c = btn.querySelector("canvas");
+    if (c && c.width * 1.5 < want) {
+      const p = L.pieces.find((q) => q.x === parseFloat(btn.style.left) && q.y === parseFloat(btn.style.top));
+      const spec = p && specs.get(`${p.bundle}/${p.key}`);
+      if (spec) paint(btn, spec, p);
+    }
+  });
+}
+
+// The series level is this page with one cluster in focus.
+function onState(state) {
+  if (!root) return;
+  const focus = state.layer === "desk" || state.layer === "guide" || !HOME.clusters.includes(state.series) ? null : state.series;
+  if ((root.dataset.focus || null) === focus) return;
+  if (focus) root.dataset.focus = focus; else delete root.dataset.focus;
+  if (focus && built === "phone" && state.layer === "series") {
+    const first = stage.querySelector(`.home__piece[data-cluster="${focus}"]`);
+    first?.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }
+}
