@@ -28,4 +28,4 @@ objects:
       glovebox: tickets, receipts, brochures, printed matter. Each is scanned
       both sides and measured, and shown on the plate at true scale.
 ---
-Memory keeps revising itself: softening, reordering, letting things go on its own schedule. A record holds still. A date stays the date; a ticket keeps what it carried the night I saved it. So these are some of my memories, set down where they'll stay put: records, scans, logs, and the small printed things that survived a pocket or a suitcase or my glovebox.
+Memory keeps revising itself. It softens things, reorders them, and lets them go on its own schedule. A record holds still. A date stays the date, and a ticket keeps what it carried on the night I saved it. So these are some of my memories, set down where they will stay put. They are records, scans and logs, and the small printed things that survived a pocket, a suitcase or my glovebox.
