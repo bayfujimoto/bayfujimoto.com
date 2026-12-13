@@ -1,6 +1,5 @@
 // A chalk oval, drawn by hand around one series on the homepage, with the
-// series' name written beside it in the same chalk (shown at once; only the
-// oval is drawn).
+// series and subcollection written beside it in the same chalk.
 //
 // No two ovals match: each one starts somewhere near the top, runs counter-
 // clockwise, leans, sits a little off-centre, is a little too small or too
@@ -15,11 +14,12 @@
 
 const NS = "http://www.w3.org/2000/svg";
 const WIDTH = 5;          // reference px: the chalk line at full pressure
-const DURATION = 620;     // ms for the whole loop
+const DURATION = 310;     // ms for the whole loop
+const PER_CHAR = 16;      // ms to write each letter of the label
 const SEGMENTS = 120;
 const TAIL = 0.25;        // the last quarter of the stroke trails off
 
-let svg = null, group = null, label = null, current = null, raf = 0;
+let svg = null, group = null, label = null, current = null, raf = 0, labelRaf = 0, labelText = "";
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function mountChalk(stage) {
@@ -48,10 +48,12 @@ export function mountChalk(stage) {
   current = null;
 }
 
-// Draw the oval around these buttons (one series' pieces) and write its name,
-// unless that series is already circled.
+// Draw the oval around these buttons (one series' pieces) and write the label
+// beside it. If that series is already circled, the oval stays and only the
+// label is rewritten (moving between documents of one series).
 export function drawChalk(cluster, pieces, name) {
-  if (!svg || current === cluster) return;
+  if (!svg) return;
+  if (current === cluster) { writeLabel(name); return; }
   current = cluster;
   cancelAnimationFrame(raf);
   svg.classList.remove("home__chalk--fading");
@@ -79,11 +81,9 @@ export function drawChalk(cluster, pieces, name) {
     group.appendChild(seg);
     segs.push(seg);
   }
-  placeLabel(pts, name);
-
-  // The name is there the moment the hover starts; only the oval is drawn.
-  label.style.opacity = "1";
-  label.style.clipPath = "none";
+  placeLabel(pts);
+  labelText = "";
+  writeLabel(name);
   if (reduced()) { segs.forEach((s) => (s.style.strokeDashoffset = "0")); return; }
   const startAt = performance.now();
   const tick = (now) => {
@@ -97,10 +97,30 @@ export function drawChalk(cluster, pieces, name) {
   raf = requestAnimationFrame(tick);
 }
 
+// Write the label on, left to right, starting at once.
+function writeLabel(name) {
+  if (!name || name === labelText) return;
+  labelText = name;
+  cancelAnimationFrame(labelRaf);
+  label.textContent = name;
+  label.style.opacity = "1";
+  if (reduced()) { label.style.clipPath = "none"; return; }
+  label.style.clipPath = "inset(-30% 100% -30% -10%)";
+  const startAt = performance.now(), dur = Math.max(160, name.length * PER_CHAR);
+  const tick = (now) => {
+    const w = Math.min(1, (now - startAt) / dur);
+    label.style.clipPath = `inset(-30% ${((1 - w) * 100).toFixed(1)}% -30% -10%)`;
+    if (w < 1) labelRaf = requestAnimationFrame(tick);
+  };
+  labelRaf = requestAnimationFrame(tick);
+}
+
 export function clearChalk() {
   if (!svg || current === null) return;
   current = null;
+  labelText = "";
   cancelAnimationFrame(raf);
+  cancelAnimationFrame(labelRaf);
   svg.classList.add("home__chalk--fading");
 }
 
@@ -200,8 +220,7 @@ function pathThrough(pts) {
 
 // Write the name just outside the oval, above it (or below, if there is no
 // room above), starting a little in from its left side, at a slight slant.
-function placeLabel(pts, name) {
-  label.textContent = name || "";
+function placeLabel(pts) {
   let minX = Infinity, minY = Infinity, maxY = -Infinity, maxX = -Infinity;
   for (const [x, y] of pts) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
   const stageH = parseFloat(svg.parentNode.style.height) || 900;
