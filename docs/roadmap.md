@@ -108,6 +108,8 @@ Goals:
 Output:
 - selective 3D homepage or item enhancements
 
+2026-12-13: the 3D papers desk was retired from the homepage in favour of a flat composition (decisions.md). 3D remains on the Guide and item cards; the desk is kept on the `desk-3d` branch.
+
 ## Phase 10: Polish and growth
 Goals:
 - refine motion

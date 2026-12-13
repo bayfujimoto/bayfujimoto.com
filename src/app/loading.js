@@ -1,11 +1,10 @@
-// Loading screen — the dark threshold shown while the desk and its objects
-// load. scene.js calls dismissLoadingScreen() once THREE.LoadingManager reports
-// every model decoded; the overlay then holds briefly (so it never flashes on a
-// cached load), fades out, and removes itself. A safety timeout guarantees the
-// visitor is never stranded on the threshold if WebGL is unavailable or a model
-// fails to arrive.
+// Loading screen — the dark threshold shown while the homepage's documents are
+// painted. panels.js calls dismissLoadingScreen() once home.js has painted
+// every sheet; the overlay then fades out and removes itself. A safety timeout
+// guarantees the visitor is never stranded on the threshold if an image never
+// arrives.
 
-const MIN_VISIBLE_MS = 900;   // hold long enough to read, even when models are cached
+const MIN_VISIBLE_MS = 0;     // no hold: lift as soon as the page is ready
 const FADE_MS = 800;          // must match the .loading-screen transition in main.css
 const SAFETY_MS = 10000;      // last-resort dismissal if onLoad never fires
 

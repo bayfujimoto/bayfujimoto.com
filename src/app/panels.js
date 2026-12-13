@@ -1,11 +1,10 @@
 import { navigate, replace, CONSTELLATION_HOMES, homedConstellationSlug } from "./router.js";
-import { subscribe, getState, deskTarget } from "./state.js";
+import { subscribe, getState } from "./state.js";
 import { imageUrl } from "./image-url.js";
-import { setSeriesInfo, pauseSceneRender, resumeSceneRender, notifySheetsClosing } from "./scene.js";
 import { resolveCreator, resolveSlots, titleIsGiven, isFolded, channelHref } from "../shared/field-schema.js";
 import { mdToHtml } from "./markdown.js";
-import { mountModelPlate } from "./model-plate.js";
-import { takeDeskHandoff } from "./desk-inspect.js";
+import { mountHome } from "./home.js";
+import { dismissLoadingScreen } from "./loading.js";
 import { mountTimelinePlate } from "./timeline-plate.js";
 import { makeCallingCard, CALLING_CARD_MM } from "./calling-card.js";
 
@@ -181,34 +180,36 @@ function constellationFor(slug) {
 // Stack of active layer contents, each: { veil, content, cleanup, update }
 const layerStack = [];
 
-// The papers desk (/home-alt, src/app/desk-alt.js) supplies its own series
-// layer — the lifted bundle, fanned — in place of makeSeriesSheet, and opens
-// each bundle as the series it is (no labor ↔ accumulation remap). Registered
-// before initPanels resolves so deep links restore through it too.
-let altSeriesSheet = null;
-let remapDeskClicks = true;
-export function configureAltDesk({ seriesSheet }) {
-  altSeriesSheet = seriesSheet;
-  remapDeskClicks = false;
+// The Guide's and the item cards' turning models are WebGL. Three.js is
+// fetched only when a card that shows one opens, so the homepage never pays
+// for it. The returned stand-in takes the plate's calls (show, prefetch,
+// pause, resume, dispose) and hands them on once the real plate exists.
+function mountModelPlate(field, opts) {
+  let real = null, disposed = false;
+  const queue = [];
+  import("./model-plate.js").then((m) => {
+    if (disposed) return;
+    real = m.mountModelPlate(field, opts);
+    queue.forEach(([k, a]) => real[k]?.(...a));
+  });
+  return new Proxy({}, {
+    get(_, k) {
+      if (k === "live") return real ? real.live : false;
+      return (...a) => {
+        if (real) return real[k]?.(...a);
+        if (k === "dispose") { disposed = true; return; }
+        queue.push([k, a]);
+      };
+    },
+  });
 }
-const clickTarget = (key) => (remapDeskClicks ? deskTarget(key) : key);
-export const sheetHelpers = { makeVeil: (fn) => makeVeil(fn), makeContent: () => makeContent(), attachEscapeHandler: (c, fn) => attachEscapeHandler(c, fn), makeBreadcrumb: (segs) => makeBreadcrumb(segs), subcollectionCount: (series, key) => {
-  const homedSlug = homedConstellationSlug(series, key);
-  return homedSlug ? (constellationFor(homedSlug)?.items.length || 0) : (archive?.series[series]?.subcollections?.[key]?.items.length || 0);
-} };
 
 export async function initPanels() {
   const res = await fetch("/data/archive.json");
   archive = await res.json();
 
-  const info = {};
-  Object.entries(archive.series).forEach(([key, s]) => {
-    info[key] = { label: s.label, container: s.container, subtitle: s.subtitle };
-  });
-  if (archive.guide) info.guide = { label: archive.guide.label, container: archive.guide.container, subtitle: archive.guide.subtitle };
-  setSeriesInfo(info);
-
   renderDesk();
+  mountHome(archive, app).then(dismissLoadingScreen, dismissLoadingScreen);
 
   subscribe(onStateChange);
 
@@ -314,7 +315,7 @@ function pushLayerForState(state, silent = false) {
         if (!silent) navigate({ layer: "browse", series: state.series, subcollection: subs[0], view: "all", item: null });
         return;
       }
-      pushSheet(altSeriesSheet ? altSeriesSheet(state.series, sheetHelpers) : makeSeriesSheet(state.series));
+      pushSheet(makeFocusSheet(state.series));
       break;
     }
     case "browse": {
@@ -348,10 +349,6 @@ function pushSheet({ veil, content, cleanup, update, onHoist }) {
   const depth = layerStack.length + 1;
   const returnFocus = document.activeElement;
 
-  // First veil going up: freeze the desk render loop so its live WebGL canvas
-  // stops churning behind the backdrop-filter and the veil can't flicker out.
-  if (layerStack.length === 0) pauseSceneRender();
-
   veil.style.setProperty("--depth", depth);
   content.style.setProperty("--depth", depth);
 
@@ -384,11 +381,6 @@ function popSheet() {
   top.content.classList.remove("layer-content--visible");
   top.cleanup();
 
-  // The desk is about to be uncovered. Tell the scene now, while this veil is
-  // still fading, so anything it wants to put back up (an object still in the
-  // hand) crosses with it instead of following it.
-  if (layerStack.length === 0) notifySheetsClosing();
-
   if (top.metaEl) top.metaEl.style.opacity = "0";
 
   const remove = () => {
@@ -398,8 +390,6 @@ function popSheet() {
     if (top.returnFocus && typeof top.returnFocus.focus === "function") {
       top.returnFocus.focus({ preventScroll: true });
     }
-    // Last veil gone (after its fade-out): resume the desk render loop.
-    if (layerStack.length === 0) resumeSceneRender();
   };
   top.content.addEventListener("transitionend", remove, { once: true });
   setTimeout(remove, 400);
@@ -418,11 +408,11 @@ function showSkipMenu(deskObjects) {
   deskObjects.forEach(({ type, key, label }) => {
     const btn = document.createElement("button");
     // Name the destination (swapped for labor/accumulation), matching the desk hover.
-    btn.textContent = type === "series" ? (archive.series[clickTarget(key)]?.label || label) : label;
+    btn.textContent = type === "series" ? (archive.series[key]?.label || label) : label;
     btn.addEventListener("click", () => {
       menu.remove();
       if (type === "guide") navigate({ layer: "guide" });
-      else navigate({ layer: "series", series: clickTarget(key), subcollection: null, item: null });
+      else navigate({ layer: "series", series: key, subcollection: null, item: null });
     });
     menu.appendChild(btn);
   });
@@ -439,28 +429,15 @@ function showSkipMenu(deskObjects) {
 
 // ── Desk (permanent) ──────────────────────────────────────────────────────────
 
+// The homepage itself is home.js; this adds the keyboard way round it — the
+// "Navigate archive" link, first in the tab order, listing the series and the
+// Guide.
 function renderDesk() {
   const seriesEntries = Object.entries(archive.series).sort((a, b) => a[1].order - b[1].order);
-
   const deskObjects = [
     ...seriesEntries.map(([key, s]) => ({ type: "series", key, ...s })),
     ...(archive.guide ? [{ type: "guide", key: "guide", ...archive.guide }] : [])
   ].sort((a, b) => a.order - b.order);
-
-  app.innerHTML = `
-    <div class="desk">
-      <div class="desk-objects">
-        ${deskObjects.map(obj => `
-          <button class="desk-object${obj.type === 'guide' ? ' desk-object--guide' : ''}" data-type="${obj.type}" data-key="${obj.key}">
-            <span class="desk-object__label">${obj.label}</span>
-            <span class="desk-object__container">${obj.container}</span>
-          </button>
-        `).join("")}
-      </div>
-    </div>
-  `;
-
-  app.querySelector(".desk").style.display = "none";
 
   if (!document.getElementById("scene-skip")) {
     const skipLink = document.createElement("button");
@@ -470,62 +447,28 @@ function renderDesk() {
     skipLink.addEventListener("click", () => showSkipMenu(deskObjects));
     document.body.prepend(skipLink);
   }
-
-  app.querySelectorAll(".desk-object").forEach(btn => {
-    const type = btn.dataset.type;
-    const key = btn.dataset.key;
-    if (type === "series") {
-      btn.addEventListener("click", () => {
-        navigate({ layer: "series", series: clickTarget(key), subcollection: null, item: null });
-      });
-    } else if (type === "guide") {
-      btn.addEventListener("click", () => {
-        navigate({ layer: "guide" });
-      });
-    }
-  });
 }
 
-// ── Series sheet ──────────────────────────────────────────────────────────────
+// ── Series level ──────────────────────────────────────────────────────────────
+// The series level is the homepage with that series' cluster in focus (home.js
+// reads the state and dims the rest). This sheet adds only what the level
+// needs on top: the breadcrumb, the series title, and Escape back to the desk.
+// Its veil is clear and lets clicks through, so the cluster's documents stay
+// live beneath it.
 
-function makeSeriesSheet(seriesKey) {
+function makeFocusSheet(seriesKey) {
   const s = archive.series[seriesKey];
-  const subs = Object.entries(s.subcollections);
+  const toDesk = () => navigate({ layer: "desk", series: null, subcollection: null, item: null });
 
-  const veil = makeVeil(() => {
-    navigate({ layer: "desk", series: null, subcollection: null, item: null });
-  });
+  const veil = makeVeil(toDesk);
+  veil.classList.add("layer-veil--clear");
 
   const content = makeContent();
+  content.classList.add("layer-content--focus");
+  // Not a dialog: the page beneath stays the thing being used.
+  content.removeAttribute("role");
+  content.removeAttribute("aria-modal");
 
-  // Centered: subcollection list only
-  const center = el("div", "layer-center");
-  const list = el("ul", "series-subcollection-list");
-  list.setAttribute("aria-label", "Subcollections");
-  subs.forEach(([key, sc]) => {
-    const li = el("li");
-    const btn = el("button", "series-subcollection-btn");
-    btn.type = "button";
-    btn.dataset.series = seriesKey;
-    btn.dataset.sub = key;
-    // A homed constellation's count is its registry membership, not the
-    // (empty) subcollection it is addressed through.
-    const homedSlug = homedConstellationSlug(seriesKey, key);
-    const count = homedSlug ? (constellationFor(homedSlug)?.items.length || 0) : sc.items.length;
-    btn.innerHTML = `${sc.label} <span class="series-subcollection-count">${count}</span>`;
-    btn.addEventListener("click", () => {
-      navigate({ layer: "browse", series: seriesKey, subcollection: key, item: null });
-    });
-    li.appendChild(btn);
-    list.appendChild(li);
-  });
-
-  const wrap = el("div", "series-subcollection-wrap");
-  wrap.appendChild(list);
-  center.appendChild(wrap);
-  content.appendChild(center);
-
-  // Series title + subtitle in bottom-right metadata overlay
   const meta = el("div", "layer-meta");
   const h1 = el("h1", "overlay-title");
   h1.textContent = s.label;
@@ -535,16 +478,12 @@ function makeSeriesSheet(seriesKey) {
   meta.appendChild(subtitle);
   content.appendChild(meta);
 
-  // Breadcrumb: desk / {series}
-  const bc = makeBreadcrumb([
-    { label: "desk", onClick: () => navigate({ layer: "desk" }) },
+  content.appendChild(makeBreadcrumb([
+    { label: "desk", onClick: toDesk },
     { label: s.label, current: true }
-  ]);
-  content.appendChild(bc);
+  ]));
 
-  const closeFn = () => navigate({ layer: "desk", series: null, subcollection: null, item: null });
-  const cleanup = attachEscapeHandler(content, closeFn);
-
+  const cleanup = attachEscapeHandler(content, toDesk);
   return { veil, content, cleanup };
 }
 
@@ -629,10 +568,6 @@ function makeGuideSheet(frameKey) {
       return mountModelPlate(field, {
         onState: (st) => setNote(stateNote[st]),
         fallbackSrc: (frame) => frame.thumbnail,
-        // The key was just being turned over on the desk: the plate opens at
-        // the pose it was held at and settles from there. Null on every other
-        // way in. docs/guide-key-interaction-plan.md.
-        entry: takeDeskHandoff(),
       });
     },
   };
@@ -722,7 +657,7 @@ function makeCVSheet(itemId) {
   const frames = entries.map((e) => ({ ...e, key: e.id, label: e.title, mark: marks[e.id] || "" }));
   const frameFor = (id) => frames.find((f) => f.key === id) || frames[0] || null;
 
-  const exit = () => navigate({ layer: "series", series: "identity", subcollection: null, item: null });
+  const exit = () => navigate({ layer: "desk", series: null, subcollection: null, view: null, item: null });
   const veil = makeVeil(exit);
   const content = makeContent();
   content.classList.add("layer-content--item-card");
@@ -864,7 +799,7 @@ function makeCVSheet(itemId) {
 
   content.appendChild(makeBreadcrumb([
     { label: "desk", onClick: () => navigate({ layer: "desk" }) },
-    { label: "Identity", onClick: () => navigate({ layer: "series", series: "identity" }) },
+    { label: "Identity", onClick: () => navigate({ layer: "series", series: "identity", subcollection: null, view: null, item: null }) },
     { label: "cv", current: true }
   ]));
 
@@ -908,7 +843,7 @@ function makeContactSheet(itemId) {
   const items = archive.series["identity"]?.subcollections["contact"]?.items || [];
   const item = items.find((i) => i.id === itemId) || items[0] || null;
 
-  const exit = () => navigate({ layer: "series", series: "identity", subcollection: null, item: null });
+  const exit = () => navigate({ layer: "desk", series: null, subcollection: null, view: null, item: null });
   const veil = makeVeil(exit);
   const content = makeContent();
   content.classList.add("layer-content--item-card");
@@ -931,7 +866,7 @@ function makeContactSheet(itemId) {
 
   content.appendChild(makeBreadcrumb([
     { label: "desk", onClick: () => navigate({ layer: "desk" }) },
-    { label: "Identity", onClick: () => navigate({ layer: "series", series: "identity" }) },
+    { label: "Identity", onClick: () => navigate({ layer: "series", series: "identity", subcollection: null, view: null, item: null }) },
     { label: "contact", current: true }
   ]));
 
@@ -976,7 +911,7 @@ function makeBrowseSheet(seriesKey, subKey, viewSlug, openItemId) {
     if (isFlatSeries) {
       navigate({ layer: "desk" });
     } else {
-      navigate({ layer: "series", series: seriesKey, subcollection: null, item: null });
+      navigate({ layer: "desk", series: null, subcollection: null, view: null, item: null });
     }
   });
 
@@ -1479,7 +1414,7 @@ function makeBrowseSheet(seriesKey, subKey, viewSlug, openItemId) {
       { label: "desk", onClick: () => navigate({ layer: "desk" }) }
     ];
     if (!isFlatSeries) {
-      segments.push({ label: s.label, onClick: () => navigate({ layer: "series", series: seriesKey }) });
+      segments.push({ label: s.label, onClick: () => navigate({ layer: "series", series: seriesKey, subcollection: null, view: null, item: null }) });
     }
     const subLabel = isFlatSeries ? s.label : (activeSub?.label || activeSubKey);
     if (!isFlatSeries && subs.length > 1) {
@@ -1537,7 +1472,7 @@ function makeBrowseSheet(seriesKey, subKey, viewSlug, openItemId) {
     if (isFlatSeries) {
       navigate({ layer: "desk" });
     } else {
-      navigate({ layer: "series", series: seriesKey, subcollection: null, item: null });
+      navigate({ layer: "desk", series: null, subcollection: null, view: null, item: null });
     }
   };
 
