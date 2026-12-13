@@ -48,5 +48,22 @@
     ],
     "wordmark": { "x": 18, "y": 22, "size": 28 },
     "tagline": { "x": 18, "y": 56, "size": 15, "text": "some of my memories" }
+  },
+  "_captions_note": "DRAFT hover text per subcollection (or series), awaiting Bay's wording.",
+  "captions": {
+    "identity/cv": "My CV, kept as a series of dated versions.",
+    "identity/contact": "How to reach me.",
+    "identity/biography": "A short biography.",
+    "consumption/films": "Films I've watched, logged with the date and my rating.",
+    "consumption/books": "Books I've read, with the date I finished each one.",
+    "consumption/music": "Albums I've listened to.",
+    "consumption/coffee": "Coffees I've tasted and scored.",
+    "consumption/games": "Video games I've played.",
+    "creation/sketches": "Drawings I made for myself.",
+    "creation/photos": "Photographs I've taken, kept as whole sets.",
+    "creation/notes": "Notes and ideas I wrote down.",
+    "creation/videos": "Short videos I've made.",
+    "labor": "Work I've done for others: projects, drawings and reports.",
+    "accumulation": "Small printed things I kept, like tickets, receipts and brochures."
   }
 }
