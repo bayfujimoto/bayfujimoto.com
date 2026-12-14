@@ -15,7 +15,7 @@ import { subscribe, getState } from "./state.js";
 import { buildDocBundles, DEFAULT_LAYOUT } from "./desk-docs.js";
 import { renderPaper, ensureFonts } from "./paper.js";
 import HOME from "../content/home-layout.json";
-import { mountChalk, drawChalk, clearChalk } from "./home-chalk.js";
+import { mountChalk, drawChalk, drawTitleMark, clearChalk } from "./home-chalk.js";
 import "../styles/home.css";
 
 const PHONE_MAX = 600;    // px of window width at and below which the phone layout is used
@@ -135,6 +135,12 @@ function build() {
   word.textContent = "bayfujimoto";
   Object.assign(word.style, { left: `${wm.x}px`, top: `${wm.y}px`, fontSize: `${wm.size}px` });
   word.addEventListener("click", () => navigate({ layer: "desk", series: null, subcollection: null, view: null, item: null }));
+  // Pointing at the title draws a chalk smiley beside it.
+  const titleOn = () => { clearTimeout(leaveTimer); if (root.dataset.focus) return; tiltPieces([]); showCaption(null); drawTitleMark(word); };
+  word.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") titleOn(); });
+  word.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hoverOff(); });
+  word.addEventListener("focus", () => { if (word.matches(":focus-visible")) titleOn(); });
+  word.addEventListener("blur", hoverOff);
   stage.prepend(word);
   if (L.tagline) {
     const t = document.createElement("p");

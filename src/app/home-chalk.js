@@ -1,7 +1,7 @@
 // A chalk mark, drawn by hand on one series of the homepage, with the series
 // and subcollection written beside it in the same chalk. Each series has its
 // own mark (MARKS below): an oval, a check, a zigzag scribble, a wavy
-// underline, a smiley. All share the same fast, loose hand, grain and taper.
+// underline, an asterisk; the site title gets a smiley. All share the same fast, loose hand, grain and taper.
 //
 // The oval: no two match: each one starts somewhere near the top, runs counter-
 // clockwise, leans, sits a little off-centre, is a little too small or too
@@ -54,13 +54,22 @@ export function mountChalk(stage) {
 // beside it. If that series is already circled, the oval stays and only the
 // label is rewritten (moving between documents of one series).
 export function drawChalk(cluster, pieces, name) {
+  drawMark(cluster, boundsOf(pieces), MARKS[SERIES_MARK[cluster]] || ovalMark, name);
+}
+
+// The site title gets a smiley beside it, with no label.
+export function drawTitleMark(word) {
+  const x0 = parseFloat(word.style.left), y0 = parseFloat(word.style.top);
+  drawMark("title", { x0, y0, x1: x0 + word.offsetWidth, y1: y0 + word.offsetHeight }, titleSmiley, null);
+}
+
+function drawMark(key, box, mark, name) {
   if (!svg) return;
-  if (current === cluster) { writeLabel(name); return; }
-  current = cluster;
+  if (current === key) { writeLabel(name); return; }
+  current = key;
   cancelAnimationFrame(raf);
   svg.classList.remove("home__chalk--fading");
-  const box = boundsOf(pieces);
-  const strokes = (MARKS[SERIES_MARK[cluster]] || ovalMark)(box).map(even);
+  const strokes = mark(box).map(even);
 
   // Each stroke is a run of short segments so each can carry its own width
   // and opacity; the timeline runs the strokes one after another at SPEED.
@@ -93,9 +102,10 @@ export function drawChalk(cluster, pieces, name) {
     }
     clock += dur + (k < strokes.length - 1 ? PEN_UP : 0);
   });
-  placeLabel(strokes.flat(), box);
   labelText = "";
-  writeLabel(name);
+  cancelAnimationFrame(labelRaf);
+  label.textContent = "";
+  if (name) { placeLabel(strokes.flat(), box); writeLabel(name); }
   if (reduced()) { segs.forEach((s) => (s.el.style.strokeDashoffset = "0")); return; }
   const startAt = performance.now();
   const tick = (now) => {
@@ -207,13 +217,14 @@ function ovalPoints({ x0, y0, x1, y1 }) {
 
 // ── The marks ────────────────────────────────────────────────────────────────
 // Each takes the series' box and returns its strokes, each a list of points in
-// drawing order. Placeholder pairing of series and mark, to be settled.
+// drawing order. Pairing chosen with Bay (2026-12-14); the site title gets a
+// smiley (titleSmiley).
 const SERIES_MARK = {
   identity: "oval",
   consumption: "check",
   creation: "zigzag",
   labor: "wave",
-  accumulation: "smiley",
+  accumulation: "asterisk",
 };
 
 const ovalMark = (box) => [ovalPoints(box)];
@@ -263,11 +274,27 @@ function waveMark({ x0, x1, y1 }) {
   return [pts];
 }
 
-// A smiley drawn below the cluster: the face as a loose oval, two dabs for
-// eyes, and a curved smile.
-function smileyMark({ x0, x1, y1 }) {
-  const r = Math.max(36, Math.min(62, (x1 - x0) * 0.32)) * rnd(0.9, 1.1);
-  const cx = (x0 + x1) / 2 + rnd(-0.2, 0.2) * r, cy = y1 + r + rnd(18, 28);
+// An asterisk struck beside the cluster's upper right: three quick crossing
+// strokes, none quite through the same centre.
+function asteriskMark({ x0, y0, x1, y1 }) {
+  const r = Math.max(22, Math.min(40, (x1 - x0) * 0.2)) * rnd(0.9, 1.15);
+  const cx = x1 + r * rnd(0.5, 0.9), cy = y0 + r * rnd(0.1, 0.5);
+  const first = rnd(0, Math.PI / 3);
+  return [0, 1, 2].map((i) => {
+    const a = first + (i * Math.PI) / 3 + rnd(-0.12, 0.12), l = r * rnd(0.85, 1.1);
+    const ox = cx + rnd(-0.12, 0.12) * r, oy = cy + rnd(-0.12, 0.12) * r;
+    const bow = rnd(-0.06, 0.06) * l;
+    const pts = [];
+    for (let k = 0; k <= 12; k++) {
+      const t = k / 12, d = (t * 2 - 1) * l, b = Math.sin(t * Math.PI) * bow;
+      pts.push([ox + Math.cos(a) * d - Math.sin(a) * b, oy + Math.sin(a) * d + Math.cos(a) * b]);
+    }
+    return pts;
+  });
+}
+
+// A smiley: the face as a loose oval, two dabs for eyes, a curved smile.
+function smiley(cx, cy, r) {
   const face = ovalPoints({ x0: cx - r + 12, y0: cy - r + 12, x1: cx + r - 12, y1: cy + r - 12 });
   const eye = (ex) => {
     const ey = cy - r * rnd(0.22, 0.3), l = r * rnd(0.13, 0.18);
@@ -282,7 +309,15 @@ function smileyMark({ x0, x1, y1 }) {
   return [face, eye(cx - r * rnd(0.3, 0.38)), eye(cx + r * rnd(0.3, 0.38)), smile];
 }
 
-const MARKS = { oval: ovalMark, check: checkMark, zigzag: zigzagMark, wave: waveMark, smiley: smileyMark };
+// Beside the site title: to its left where there is room, else its right.
+function titleSmiley({ x0, y0, x1, y1 }) {
+  const r = Math.max(26, Math.min(40, (y1 - y0) * 0.7)) * rnd(0.92, 1.08);
+  const cy = (y0 + y1) / 2 + rnd(-0.1, 0.1) * r;
+  const cx = x0 > 2 * r + 40 ? x0 - r - rnd(18, 28) : x1 + r + rnd(18, 28);
+  return smiley(cx, cy, r);
+}
+
+const MARKS = { oval: ovalMark, check: checkMark, zigzag: zigzagMark, wave: waveMark, asterisk: asteriskMark };
 
 // Soften a polyline's corners (a hand can't turn on a point), keeping its
 // vertices' order; f is how far along each edge the rounding starts.
