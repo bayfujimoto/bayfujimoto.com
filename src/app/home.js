@@ -15,7 +15,7 @@ import { subscribe, getState } from "./state.js";
 import { buildDocBundles, DEFAULT_LAYOUT } from "./desk-docs.js";
 import { renderPaper, ensureFonts } from "./paper.js";
 import HOME from "../content/home-layout.json";
-import { mountChalk, drawChalk, clearChalk } from "./home-chalk.js";
+import { mountChalk, drawChalk, drawTitleMark, clearChalk } from "./home-chalk.js";
 import "../styles/home.css";
 
 const PHONE_MAX = 600;    // px of window width at and below which the phone layout is used
@@ -135,6 +135,12 @@ function build() {
   word.textContent = "bayfujimoto";
   Object.assign(word.style, { left: `${wm.x}px`, top: `${wm.y}px`, fontSize: `${wm.size}px` });
   word.addEventListener("click", () => navigate({ layer: "desk", series: null, subcollection: null, view: null, item: null }));
+  // Pointing at the title draws a chalk smiley beside it.
+  const titleOn = () => { clearTimeout(leaveTimer); if (root.dataset.focus) return; tiltPieces([]); showCaption(null); drawTitleMark(word); };
+  word.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") titleOn(); });
+  word.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hoverOff(); });
+  word.addEventListener("focus", () => { if (word.matches(":focus-visible")) titleOn(); });
+  word.addEventListener("blur", hoverOff);
   stage.prepend(word);
   if (L.tagline) {
     const t = document.createElement("p");
@@ -170,7 +176,27 @@ function build() {
   return Promise.all(jobs);
 }
 
-// ── Hover: chalk oval + caption ──────────────────────────────────────────────
+// Turn the pointed-at document a couple of degrees, clockwise or not at
+// random (the accumulation fan spreads open); the rest go back flat.
+let tilted = [];
+function tiltPieces(list) {
+  if (list.length && list.every((b) => tilted.includes(b))) return;
+  tilted.forEach((b) => b.classList.remove("home__piece--tilt"));
+  // Big sheets turn less, so the edge moves about as far as a small one's.
+  const size = Math.max(...list.map((b) => Math.max(parseFloat(b.style.width), parseFloat(b.style.height))), 1);
+  const deg = (Math.random() < 0.5 ? -1 : 1) * (1.5 + Math.random() * 1.5) * Math.max(0.3, Math.min(1, 260 / size));
+  // The accumulation fan opens instead: left sheets turn one way, right the
+  // other, so the stack spreads like a hand of cards.
+  const fan = list.length > 1 ? [...list].sort((a, b) => parseFloat(a.style.left) - parseFloat(b.style.left)) : null;
+  list.forEach((b) => {
+    const d = fan ? (fan.indexOf(b) / (fan.length - 1) - 0.5) * 2 * (3 + Math.random()) : deg;
+    b.style.setProperty("--tilt", `${d.toFixed(2)}deg`);
+    b.classList.add("home__piece--tilt");
+  });
+  tilted = list;
+}
+
+// ── Hover: chalk mark + caption ──────────────────────────────────────────────
 let intro = null, caption = null, leaveTimer = 0, swapTimer = 0, shownCaption = null;
 let lastPointer = "mouse", armed = null;
 
@@ -178,7 +204,8 @@ function hoverOn(btn) {
   clearTimeout(leaveTimer);
   if (root.dataset.focus) return;
   const cluster = btn.dataset.cluster;
-  root.dataset.lift = cluster === "accumulation" ? "accumulation" : "";
+  tiltPieces(cluster === "accumulation"
+    ? [...stage.querySelectorAll('.home__piece[data-cluster="accumulation"]')] : [btn]);
   // The chalk label reads "Series, Subcollection" (just the series where
   // there are no subcollections) and changes from document to document; the
   // oval is only redrawn for a different series.
@@ -203,7 +230,7 @@ function hoverOff() {
 function hoverClear() {
   clearTimeout(leaveTimer);
   armed = null;
-  delete root.dataset.lift;
+  tiltPieces([]);
   clearChalk();
   showCaption(null);
 }
