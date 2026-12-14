@@ -1,6 +1,6 @@
 // A chalk mark, drawn by hand on one series of the homepage, with the series
 // and subcollection written beside it in the same chalk. Each series has its
-// own mark (MARKS below): an oval, a check, a zigzag scribble, a wavy
+// own mark (MARKS below): a coil, a check, a zigzag scribble, a wavy
 // underline, an asterisk; the site title gets a smiley. All share the same fast, loose hand, grain and taper.
 //
 // The oval: no two match: each one starts somewhere near the top, runs counter-
@@ -79,7 +79,7 @@ function drawMark(key, box, mark, name) {
   strokes.forEach((pts, k) => {
     const len = lengthOf(pts);
     const n = Math.max(6, Math.min(140, Math.round(len / 7)));
-    const tail = strokes.length > 1 && len < 40 ? 0.4 : TAIL;
+    const tail = strokes.length > 1 && len < 40 ? 0.4 : (mark.tail ?? TAIL);
     const pw = [rnd(1.5, 3.5), rnd(0, 6), rnd(1, 3), rnd(0, 6)];
     const dur = len / SPEED;
     for (let i = 0; i < n; i++) {
@@ -217,10 +217,10 @@ function ovalPoints({ x0, y0, x1, y1 }) {
 
 // ── The marks ────────────────────────────────────────────────────────────────
 // Each takes the series' box and returns its strokes, each a list of points in
-// drawing order. Pairing chosen with Bay (2026-12-14); the site title gets a
+// drawing order. Pairing chosen with Bay (2026-12-14; identity's oval became a coil); the site title gets a
 // smiley (titleSmiley).
 const SERIES_MARK = {
-  identity: "oval",
+  identity: "coil",
   consumption: "check",
   creation: "zigzag",
   labor: "wave",
@@ -229,23 +229,50 @@ const SERIES_MARK = {
 
 const ovalMark = (box) => [ovalPoints(box)];
 
-// A tick over the cluster's lower right: a short stroke down into the corner,
-// then a long, slightly bowed stroke up and away.
-function checkMark({ x0, y0, x1, y1 }) {
-  const s = Math.max(80, Math.min(150, Math.min(x1 - x0, y1 - y0) * 0.7)) * rnd(0.9, 1.1);
-  const bx = x1 - (x1 - x0) * rnd(0.28, 0.36), by = y1 + s * rnd(-0.05, 0.05);
-  const a = [bx - s * rnd(0.34, 0.42), by - s * rnd(0.38, 0.48)];
-  const c = [bx + s * rnd(0.5, 0.65), by - s * rnd(0.95, 1.15)];
+// A loose spring coiling up the cluster: one continuous line from the bottom
+// right, round about two and a half turns, out at the top. The loops swell
+// and shrink a little as the hand climbs.
+function coilMark({ x0, y0, x1, y1 }) {
+  const w = x1 - x0, h = y1 - y0;
+  const turns = rnd(2.3, 2.7);
+  const R = w / 2 + rnd(12, 22);                         // half-width of each loop
+  const cx = (x0 + x1) / 2 + rnd(-0.05, 0.05) * w;
+  const top = y0 - rnd(6, 16), bottom = y1 + rnd(6, 16);
+  const r = Math.min(R * rnd(0.45, 0.6), (bottom - top) / turns * 0.42);  // how open each loop is
+  const a0 = rnd(0.2, 0.6), a1 = a0 + turns * Math.PI * 2;
+  const lean = rnd(-0.04, 0.04), ph = rnd(0, 6), swell = rnd(0.05, 0.1);
   const pts = [];
-  for (let i = 0; i <= 10; i++) {                       // down, bowing a little
-    const t = i / 10, bow = Math.sin(t * Math.PI) * s * 0.04;
-    pts.push([a[0] + (bx - a[0]) * t - bow, a[1] + (by - a[1]) * t + bow]);
-  }
-  for (let i = 1; i <= 26; i++) {                       // the turn, then up and away
-    const t = i / 26, bow = Math.sin(t * Math.PI) * s * rnd(0.05, 0.07);
-    pts.push([bx + (c[0] - bx) * t + bow, by + (c[1] - by) * t + bow * 0.6]);
+  for (let i = 0; i <= 400; i++) {
+    const t = i / 400, a = a0 + (a1 - a0) * t;
+    const k = 1 + swell * Math.sin(t * Math.PI * 2 + ph);
+    const yc = bottom - r - (bottom - top - 2 * r) * t;   // the coil's spine, climbing
+    pts.push([cx + R * k * Math.cos(a) + (yc - (y0 + y1) / 2) * lean, yc + r * k * Math.sin(a)]);
   }
   return [pts];
+}
+coilMark.tail = 0.1;   // a long line: fade only the last stretch, not a whole turn
+
+// A tick over the cluster's lower right, in one fluid stroke: a short dip
+// that rounds through the bottom without stopping and sweeps up and away in
+// a long, slightly hollow curve.
+function checkMark({ x0, y0, x1, y1 }) {
+  const s = Math.max(80, Math.min(150, Math.min(x1 - x0, y1 - y0) * 0.7)) * rnd(0.9, 1.1);
+  const B = [x1 - (x1 - x0) * rnd(0.28, 0.36), y1 + s * rnd(-0.05, 0.05)];
+  const A = [B[0] - s * rnd(0.34, 0.42), B[1] - s * rnd(0.34, 0.44)];
+  const C = [B[0] + s * rnd(0.55, 0.7), B[1] - s * rnd(0.95, 1.15)];
+  const tan = [1, rnd(0.05, 0.25)];                     // direction through the bottom
+  const down = bezier(A, [A[0] + s * 0.12, A[1] + s * 0.22], [B[0] - tan[0] * s * 0.16, B[1] - tan[1] * s * 0.16], B, 24);
+  const up = bezier(B, [B[0] + tan[0] * s * 0.22, B[1] + tan[1] * s * 0.22], [C[0] - s * rnd(0.3, 0.4), C[1] + s * rnd(0.3, 0.4)], C, 40);
+  return [down.concat(up.slice(1))];
+}
+
+function bezier(p0, p1, p2, p3, n) {
+  const out = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, u = 1 - t;
+    out.push([0, 1].map((k) => u * u * u * p0[k] + 3 * u * u * t * p1[k] + 3 * u * t * t * p2[k] + t * t * t * p3[k]));
+  }
+  return out;
 }
 
 // A quick zigzag scribble struck under the cluster, left to right, slanting a
@@ -317,7 +344,7 @@ function titleSmiley({ x0, y0, x1, y1 }) {
   return smiley(cx, cy, r);
 }
 
-const MARKS = { oval: ovalMark, check: checkMark, zigzag: zigzagMark, wave: waveMark, asterisk: asteriskMark };
+const MARKS = { coil: coilMark, oval: ovalMark, check: checkMark, zigzag: zigzagMark, wave: waveMark, asterisk: asteriskMark };
 
 // Soften a polyline's corners (a hand can't turn on a point), keeping its
 // vertices' order; f is how far along each edge the rounding starts.
