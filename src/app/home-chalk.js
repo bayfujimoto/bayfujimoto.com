@@ -229,8 +229,8 @@ const SERIES_MARK = {
 
 const ovalMark = (box) => [ovalPoints(box)];
 
-// A loose spring coiling up the cluster: one continuous line from the bottom
-// right, round about two and a half turns, out at the top. The loops swell
+// A loose spring coiling down the cluster: one continuous line from the top,
+// round about two and a half turns, out at the bottom right. The loops swell
 // and shrink a little as the hand climbs.
 function coilMark({ x0, y0, x1, y1 }) {
   const w = x1 - x0, h = y1 - y0;
@@ -248,7 +248,7 @@ function coilMark({ x0, y0, x1, y1 }) {
     const yc = bottom - r - (bottom - top - 2 * r) * t;   // the coil's spine, climbing
     pts.push([cx + R * k * Math.cos(a) + (yc - (y0 + y1) / 2) * lean, yc + r * k * Math.sin(a)]);
   }
-  return [pts];
+  return [pts.reverse()];   // drawn from the top down (Bay, 2026-12-14)
 }
 coilMark.tail = 0.1;   // a long line: fade only the last stretch, not a whole turn
 
