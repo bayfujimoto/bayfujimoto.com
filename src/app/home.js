@@ -176,8 +176,8 @@ function build() {
   return Promise.all(jobs);
 }
 
-// Turn the pointed-at document (or the accumulation fan, as one) a couple of
-// degrees, clockwise or not at random; the rest go back flat.
+// Turn the pointed-at document a couple of degrees, clockwise or not at
+// random (the accumulation fan spreads open); the rest go back flat.
 let tilted = [];
 function tiltPieces(list) {
   if (list.length && list.every((b) => tilted.includes(b))) return;
@@ -185,7 +185,14 @@ function tiltPieces(list) {
   // Big sheets turn less, so the edge moves about as far as a small one's.
   const size = Math.max(...list.map((b) => Math.max(parseFloat(b.style.width), parseFloat(b.style.height))), 1);
   const deg = (Math.random() < 0.5 ? -1 : 1) * (1.5 + Math.random() * 1.5) * Math.max(0.3, Math.min(1, 260 / size));
-  list.forEach((b) => { b.style.setProperty("--tilt", `${deg.toFixed(2)}deg`); b.classList.add("home__piece--tilt"); });
+  // The accumulation fan opens instead: left sheets turn one way, right the
+  // other, so the stack spreads like a hand of cards.
+  const fan = list.length > 1 ? [...list].sort((a, b) => parseFloat(a.style.left) - parseFloat(b.style.left)) : null;
+  list.forEach((b) => {
+    const d = fan ? (fan.indexOf(b) / (fan.length - 1) - 0.5) * 2 * (3 + Math.random()) : deg;
+    b.style.setProperty("--tilt", `${d.toFixed(2)}deg`);
+    b.classList.add("home__piece--tilt");
+  });
   tilted = list;
 }
 
