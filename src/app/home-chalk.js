@@ -1,7 +1,9 @@
-// A chalk oval, drawn by hand around one series on the homepage, with the
-// series and subcollection written beside it in the same chalk.
+// A chalk mark, drawn by hand on one series of the homepage, with the series
+// and subcollection written beside it in the same chalk. Each series has its
+// own mark (MARKS below): an oval, a check, a zigzag scribble, a wavy
+// underline, a smiley. All share the same fast, loose hand, grain and taper.
 //
-// No two ovals match: each one starts somewhere near the top, runs counter-
+// The oval: no two match: each one starts somewhere near the top, runs counter-
 // clockwise, leans, sits a little off-centre, is a little too small or too
 // big, and overshoots its own start. The hand goes round at an even pace
 // and lifts off at the end, so the last stretch thins and fades. The grain
@@ -14,9 +16,9 @@
 
 const NS = "http://www.w3.org/2000/svg";
 const WIDTH = 5;          // reference px: the chalk line at full pressure
-const DURATION = 155;     // ms for the whole loop
+const SPEED = 7;          // px per ms: the hand's even pace (an oval takes ~150 ms)
+const PEN_UP = 35;        // ms between two strokes of one mark (the smiley's eyes)
 const PER_CHAR = 16;      // ms to write each letter of the label
-const SEGMENTS = 120;
 const TAIL = 0.25;        // the last quarter of the stroke trails off
 
 let svg = null, group = null, label = null, current = null, raf = 0, labelRaf = 0, labelText = "";
@@ -57,42 +59,50 @@ export function drawChalk(cluster, pieces, name) {
   current = cluster;
   cancelAnimationFrame(raf);
   svg.classList.remove("home__chalk--fading");
-  const pts = ovalPoints(boundsOf(pieces));
+  const box = boundsOf(pieces);
+  const strokes = (MARKS[SERIES_MARK[cluster]] || ovalMark)(box).map(even);
 
+  // Each stroke is a run of short segments so each can carry its own width
+  // and opacity; the timeline runs the strokes one after another at SPEED.
   group.replaceChildren();
   const segs = [];
-  const pw = [rnd(1.5, 3.5), rnd(0, 6), rnd(1, 3), rnd(0, 6)];
-  for (let i = 0; i < SEGMENTS; i++) {
-    const t0 = i / SEGMENTS, t1 = (i + 1) / SEGMENTS;
-    const seg = document.createElementNS(NS, "path");
-    seg.setAttribute("d", pathThrough(slice(pts, t0, t1)));
-    seg.setAttribute("pathLength", "1");
-    const mid = (t0 + t1) / 2;
-    // Pressure: a quick press-in at the start, full through the body, and a
-    // lift over the tail that thins the line and lets it go faint.
-    const lift = mid > 1 - TAIL ? (1 - mid) / TAIL : 1;
-    const press = Math.min(1, mid / 0.03);
-    // Pressure drifts as the hand goes round: heavier in places, lighter in others.
-    const drift = 0.78 + 0.22 * Math.sin(mid * Math.PI * 2 * pw[0] + pw[1]) * Math.sin(mid * Math.PI * pw[2] + pw[3]);
-    seg.style.strokeWidth = (WIDTH * drift * (0.3 + 0.7 * Math.min(press, lift ** 0.9))).toFixed(2);
-    seg.style.opacity = ((0.1 + 0.9 * lift ** 0.7) * (0.85 + 0.15 * drift)).toFixed(2);
-    seg.style.strokeDasharray = "1";
-    seg.style.strokeDashoffset = "1";
-    group.appendChild(seg);
-    segs.push(seg);
-  }
-  placeLabel(pts);
+  let clock = 0;
+  strokes.forEach((pts, k) => {
+    const len = lengthOf(pts);
+    const n = Math.max(6, Math.min(140, Math.round(len / 7)));
+    const tail = strokes.length > 1 && len < 40 ? 0.4 : TAIL;
+    const pw = [rnd(1.5, 3.5), rnd(0, 6), rnd(1, 3), rnd(0, 6)];
+    const dur = len / SPEED;
+    for (let i = 0; i < n; i++) {
+      const t0 = i / n, t1 = (i + 1) / n, mid = (t0 + t1) / 2;
+      const seg = document.createElementNS(NS, "path");
+      seg.setAttribute("d", pathThrough(slice(pts, t0, t1)));
+      seg.setAttribute("pathLength", "1");
+      // Pressure: a quick press-in at the start, full through the body, and
+      // a lift over the tail that thins the line and lets it go faint.
+      const lift = mid > 1 - tail ? (1 - mid) / tail : 1;
+      const press = Math.min(1, mid / 0.03);
+      // Pressure drifts as the hand moves: heavier in places, lighter in others.
+      const drift = 0.78 + 0.22 * Math.sin(mid * Math.PI * 2 * pw[0] + pw[1]) * Math.sin(mid * Math.PI * pw[2] + pw[3]);
+      seg.style.strokeWidth = (WIDTH * drift * (0.3 + 0.7 * Math.min(press, lift ** 0.9))).toFixed(2);
+      seg.style.opacity = ((0.1 + 0.9 * lift ** 0.7) * (0.85 + 0.15 * drift)).toFixed(2);
+      seg.style.strokeDasharray = "1";
+      seg.style.strokeDashoffset = "1";
+      group.appendChild(seg);
+      segs.push({ el: seg, from: clock + t0 * dur, to: clock + t1 * dur });
+    }
+    clock += dur + (k < strokes.length - 1 ? PEN_UP : 0);
+  });
+  placeLabel(strokes.flat(), box);
   labelText = "";
   writeLabel(name);
-  if (reduced()) { segs.forEach((s) => (s.style.strokeDashoffset = "0")); return; }
+  if (reduced()) { segs.forEach((s) => (s.el.style.strokeDashoffset = "0")); return; }
   const startAt = performance.now();
   const tick = (now) => {
-    const t = Math.min(1, (now - startAt) / DURATION);
     // An even hand: full speed from the first moment, no ramp up or down.
-    const p = t;
-    const done = p * SEGMENTS;
-    segs.forEach((s, i) => { s.style.strokeDashoffset = String(Math.max(0, Math.min(1, 1 - (done - i)))); });
-    if (t < 1) raf = requestAnimationFrame(tick);
+    const t = now - startAt;
+    segs.forEach((s) => { s.el.style.strokeDashoffset = String(Math.max(0, Math.min(1, 1 - (t - s.from) / (s.to - s.from)))); });
+    if (t < clock) raf = requestAnimationFrame(tick);
   };
   raf = requestAnimationFrame(tick);
 }
@@ -195,7 +205,134 @@ function ovalPoints({ x0, y0, x1, y1 }) {
   return pts.map(([x, y]) => [cx + x * Math.cos(tilt) - y * Math.sin(tilt), cy + x * Math.sin(tilt) + y * Math.cos(tilt)]);
 }
 
-// The points between fractions t0 and t1 of the loop.
+// ── The marks ────────────────────────────────────────────────────────────────
+// Each takes the series' box and returns its strokes, each a list of points in
+// drawing order. Placeholder pairing of series and mark, to be settled.
+const SERIES_MARK = {
+  identity: "oval",
+  consumption: "check",
+  creation: "zigzag",
+  labor: "wave",
+  accumulation: "smiley",
+};
+
+const ovalMark = (box) => [ovalPoints(box)];
+
+// A tick over the cluster's lower right: a short stroke down into the corner,
+// then a long, slightly bowed stroke up and away.
+function checkMark({ x0, y0, x1, y1 }) {
+  const s = Math.max(80, Math.min(150, Math.min(x1 - x0, y1 - y0) * 0.7)) * rnd(0.9, 1.1);
+  const bx = x1 - (x1 - x0) * rnd(0.28, 0.36), by = y1 + s * rnd(-0.05, 0.05);
+  const a = [bx - s * rnd(0.34, 0.42), by - s * rnd(0.38, 0.48)];
+  const c = [bx + s * rnd(0.5, 0.65), by - s * rnd(0.95, 1.15)];
+  const pts = [];
+  for (let i = 0; i <= 10; i++) {                       // down, bowing a little
+    const t = i / 10, bow = Math.sin(t * Math.PI) * s * 0.04;
+    pts.push([a[0] + (bx - a[0]) * t - bow, a[1] + (by - a[1]) * t + bow]);
+  }
+  for (let i = 1; i <= 26; i++) {                       // the turn, then up and away
+    const t = i / 26, bow = Math.sin(t * Math.PI) * s * rnd(0.05, 0.07);
+    pts.push([bx + (c[0] - bx) * t + bow, by + (c[1] - by) * t + bow * 0.6]);
+  }
+  return [pts];
+}
+
+// A quick zigzag scribble struck under the cluster, left to right, slanting a
+// little, the teeth uneven.
+function zigzagMark({ x0, x1, y1 }) {
+  const w = x1 - x0, left = x0 + w * rnd(0.04, 0.14), right = x1 - w * rnd(0.04, 0.14);
+  const teeth = Math.round(rnd(6, 9)), amp = rnd(10, 15), y = y1 + rnd(16, 24), slope = rnd(-0.03, 0.03);
+  const v = [];
+  for (let i = 0; i <= teeth * 2; i++) {
+    const x = left + ((right - left) * (i + rnd(-0.25, 0.25) * (i > 0 && i < teeth * 2))) / (teeth * 2);
+    v.push([x, y + (x - left) * slope + (i % 2 ? amp : -amp) * rnd(0.7, 1.1)]);
+  }
+  return [roundCorners(v, 0.18)];
+}
+
+// A wavy underline under the cluster: a few loose waves whose height drifts.
+function waveMark({ x0, x1, y1 }) {
+  const w = x1 - x0, left = x0 + w * rnd(0.03, 0.1), right = x1 - w * rnd(0.03, 0.1);
+  const waves = rnd(3, 4.5), amp = rnd(6, 10), y = y1 + rnd(16, 24), slope = rnd(-0.025, 0.025), ph = rnd(0, 1);
+  const pts = [];
+  for (let i = 0; i <= 160; i++) {
+    const t = i / 160, x = left + (right - left) * t;
+    const a = amp * (0.8 + 0.4 * Math.sin(t * Math.PI * rnd(0.9, 1.1)));
+    pts.push([x, y + (x - left) * slope + a * Math.sin((t * waves + ph) * Math.PI * 2)]);
+  }
+  return [pts];
+}
+
+// A smiley drawn below the cluster: the face as a loose oval, two dabs for
+// eyes, and a curved smile.
+function smileyMark({ x0, x1, y1 }) {
+  const r = Math.max(36, Math.min(62, (x1 - x0) * 0.32)) * rnd(0.9, 1.1);
+  const cx = (x0 + x1) / 2 + rnd(-0.2, 0.2) * r, cy = y1 + r + rnd(18, 28);
+  const face = ovalPoints({ x0: cx - r + 12, y0: cy - r + 12, x1: cx + r - 12, y1: cy + r - 12 });
+  const eye = (ex) => {
+    const ey = cy - r * rnd(0.22, 0.3), l = r * rnd(0.13, 0.18);
+    return [0, 1, 2, 3, 4].map((i) => [ex + i * 0.4 * rnd(-1, 1), ey - l / 2 + (l * i) / 4]);
+  };
+  const smile = [];
+  const sr = r * rnd(0.5, 0.6), a0 = rnd(0.2, 0.4), a1 = Math.PI - rnd(0.2, 0.4), sy = cy + r * rnd(-0.02, 0.08);
+  for (let i = 0; i <= 30; i++) {
+    const a = a0 + (a1 - a0) * (i / 30);
+    smile.push([cx + sr * Math.cos(a), sy + sr * 0.85 * Math.sin(a)]);
+  }
+  return [face, eye(cx - r * rnd(0.3, 0.38)), eye(cx + r * rnd(0.3, 0.38)), smile];
+}
+
+const MARKS = { oval: ovalMark, check: checkMark, zigzag: zigzagMark, wave: waveMark, smiley: smileyMark };
+
+// Soften a polyline's corners (a hand can't turn on a point), keeping its
+// vertices' order; f is how far along each edge the rounding starts.
+function roundCorners(v, f) {
+  const out = [v[0]];
+  for (let i = 1; i < v.length - 1; i++) {
+    const [p, q, r] = [v[i - 1], v[i], v[i + 1]];
+    const a = [q[0] + (p[0] - q[0]) * f, q[1] + (p[1] - q[1]) * f];
+    const b = [q[0] + (r[0] - q[0]) * f, q[1] + (r[1] - q[1]) * f];
+    for (let k = 0; k <= 4; k++) {
+      const t = k / 4, u = 1 - t;
+      out.push([u * u * a[0] + 2 * u * t * q[0] + t * t * b[0], u * u * a[1] + 2 * u * t * q[1] + t * t * b[1]]);
+    }
+  }
+  out.push(v[v.length - 1]);
+  return out;
+}
+
+// Resample a stroke to points evenly spaced along its length, so the hand
+// keeps an even pace however the mark's points were laid out.
+function even(pts) {
+  const len = lengthOf(pts), n = Math.max(8, Math.round(len / 2));
+  const out = [pts[0]];
+  let i = 1, acc = 0, prev = pts[0];
+  for (let k = 1; k < n; k++) {
+    const target = (len * k) / n;
+    while (i < pts.length) {
+      const d = Math.hypot(pts[i][0] - prev[0], pts[i][1] - prev[1]);
+      if (acc + d >= target) {
+        const u = d ? (target - acc) / d : 0;
+        prev = [prev[0] + (pts[i][0] - prev[0]) * u, prev[1] + (pts[i][1] - prev[1]) * u];
+        acc = target;
+        break;
+      }
+      acc += d; prev = pts[i]; i++;
+    }
+    out.push(prev);
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}
+
+function lengthOf(pts) {
+  let l = 0;
+  for (let i = 1; i < pts.length; i++) l += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  return l;
+}
+
+// The points between fractions t0 and t1 of a stroke (by index; strokes are
+// resampled evenly first, see even()).
 function slice(pts, t0, t1) {
   const n = pts.length - 1;
   const at = (t) => {
@@ -212,11 +349,11 @@ function pathThrough(pts) {
   return pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
 }
 
-// Write the name just outside the oval, above it (or below, if there is no
-// room above), starting a little in from its left side, at a slight slant.
-function placeLabel(pts) {
+// Write the name just outside the mark and the cluster together, above them
+// (or below, if there is no room above), a little in from the left, slanted.
+function placeLabel(pts, box) {
   let minX = Infinity, minY = Infinity, maxY = -Infinity, maxX = -Infinity;
-  for (const [x, y] of pts) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+  for (const [x, y] of pts.concat([[box.x0, box.y0], [box.x1, box.y1]])) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
   const stageH = parseFloat(svg.parentNode.style.height) || 900;
   const above = minY > 56;
   const x = Math.max(12, minX + (maxX - minX) * rnd(0.04, 0.16));

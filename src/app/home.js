@@ -170,7 +170,20 @@ function build() {
   return Promise.all(jobs);
 }
 
-// ── Hover: chalk oval + caption ──────────────────────────────────────────────
+// Turn the pointed-at document (or the accumulation fan, as one) a couple of
+// degrees, clockwise or not at random; the rest go back flat.
+let tilted = [];
+function tiltPieces(list) {
+  if (list.length && list.every((b) => tilted.includes(b))) return;
+  tilted.forEach((b) => b.classList.remove("home__piece--tilt"));
+  // Big sheets turn less, so the edge moves about as far as a small one's.
+  const size = Math.max(...list.map((b) => Math.max(parseFloat(b.style.width), parseFloat(b.style.height))), 1);
+  const deg = (Math.random() < 0.5 ? -1 : 1) * (1.5 + Math.random() * 1.5) * Math.max(0.3, Math.min(1, 260 / size));
+  list.forEach((b) => { b.style.setProperty("--tilt", `${deg.toFixed(2)}deg`); b.classList.add("home__piece--tilt"); });
+  tilted = list;
+}
+
+// ── Hover: chalk mark + caption ──────────────────────────────────────────────
 let intro = null, caption = null, leaveTimer = 0, swapTimer = 0, shownCaption = null;
 let lastPointer = "mouse", armed = null;
 
@@ -178,7 +191,8 @@ function hoverOn(btn) {
   clearTimeout(leaveTimer);
   if (root.dataset.focus) return;
   const cluster = btn.dataset.cluster;
-  root.dataset.lift = cluster === "accumulation" ? "accumulation" : "";
+  tiltPieces(cluster === "accumulation"
+    ? [...stage.querySelectorAll('.home__piece[data-cluster="accumulation"]')] : [btn]);
   // The chalk label reads "Series, Subcollection" (just the series where
   // there are no subcollections) and changes from document to document; the
   // oval is only redrawn for a different series.
@@ -203,7 +217,7 @@ function hoverOff() {
 function hoverClear() {
   clearTimeout(leaveTimer);
   armed = null;
-  delete root.dataset.lift;
+  tiltPieces([]);
   clearChalk();
   showCaption(null);
 }
