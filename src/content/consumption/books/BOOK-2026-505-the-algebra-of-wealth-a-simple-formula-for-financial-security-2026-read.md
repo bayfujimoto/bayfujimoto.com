@@ -18,5 +18,5 @@ isbn: "0593714024"
 dimensions: 163 x 240
 dimensions_source: google
 assets:
-  cover: "https://books.google.com/books/content?id=imW9EAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  cover: "https://books.google.com/books/content?id=imW9EAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800"
 ---

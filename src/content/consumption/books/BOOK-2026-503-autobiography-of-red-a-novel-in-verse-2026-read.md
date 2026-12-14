@@ -19,5 +19,5 @@ isbn: "037570129X"
 dimensions: 136 x 210
 dimensions_source: google
 assets:
-  cover: "https://books.google.com/books/content?id=ivAA1OLEVccC&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  cover: "https://covers.openlibrary.org/b/isbn/9780375701290-L.jpg"
 ---

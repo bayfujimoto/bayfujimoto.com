@@ -19,5 +19,5 @@ isbn: "0451822196"
 dimensions: 153 x 230
 dimensions_source: google
 assets:
-  cover: "https://books.google.com/books/content?id=BL8hAQAAIAAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  cover: "https://covers.openlibrary.org/b/isbn/9780451822192-L.jpg"
 ---

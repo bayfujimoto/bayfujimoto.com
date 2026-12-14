@@ -19,5 +19,5 @@ isbn: "0007350821"
 dimensions: 112 x 180
 dimensions_source: google
 assets:
-  cover: "https://books.google.com/books/content?id=unGg0QEACAAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  cover: "https://books.google.com/books/content?id=unGg0QEACAAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api&fife=w800"
 ---
