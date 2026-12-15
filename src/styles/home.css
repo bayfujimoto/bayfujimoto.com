@@ -137,9 +137,10 @@
 }
 .home__chalk-label {
   fill: #fbf9f4;
-  font-family: "Caveat", "Homemade Apple", cursive;
-  font-weight: 600;
-  font-size: 34px;
+  /* The site's cursive hand (the one written on the documents). */
+  font-family: "Homemade Apple", "Caveat", cursive;
+  font-weight: 400;
+  font-size: 24px;
 }
 .home__intro { transition: opacity 0.12s var(--ease-base, ease); }
 .home__intro--swapping { opacity: 0; }
